@@ -1347,26 +1347,7 @@ function genWave(round, budget = boardCap(round) * (round > LATE.from ? LATE.bud
 }
 
 const STEP = 0.05;
-const SKILL_EFFECTS = [
-  ['Rozdarcie', 'zadaje krwawienie przez 3 sekundy', 'bleed'],
-  ['Zimny Znak', 'spowalnia cel na 2,5 sekundy', 'slow'],
-  ['Łańcuch Burzy', 'przenosi część obrażeń na drugi cel', 'chain'],
-  ['Żar Życia', 'leczy właściciela częścią zadanych obrażeń', 'selfheal'],
-  ['Pancerz Runiczny', 'tworzy osobistą tarczę', 'selfshield'],
-  ['Egzekucja', 'zadaje potężny cios osłabionym celom', 'execute'],
-  ['Echo Uderzenia', 'uderza dodatkowo w główny cel', 'burst'],
-  ['Fala Uderzeniowa', 'rani wrogów wokół celu', 'aoe'],
-  ['Klątwa Pancerza', 'osłabia pancerz celu', 'shred'],
-  ['Przebicie', 'częściowo omija pancerz', 'pierce'],
-  ['Zielony Rozkwit', 'leczy najbardziej rannego sojusznika', 'allyheal'],
-  ['Bastion', 'osłania najbardziej zagrożonego sojusznika', 'allyshield'],
-  ['Okrzyk Wojenny', 'zwiększa atak pobliskich sojuszników', 'teamatk'],
-  ['Rytm Bitewny', 'zwiększa szybkość ataku pobliskich sojuszników', 'teamhaste'],
-  ['Złowroga Aura', 'osłabia siłę ataku pobliskich wrogów', 'weaken'],
-  ['Znak Łowcy', 'oznacza cel, zwiększając otrzymywane obrażenia', 'mark'],
-  ['Rozszczepienie', 'uderza w kilku pobliskich przeciwników', 'cleave'],
-  ['Ostatni Impuls', 'zadaje większe obrażenia, gdy właściciel jest ranny', 'desperation']
-];
+const SKILL_KINDS = 18; // liczba efektów trafienia w applySkillEffect
 const UNIT_INDEX = Object.fromEntries(UNITS.map((u, i) => [u.id, i]));
 const SUPPORT_SKILLS = {
   druid: {name:'Dotyk Natury',text:'Co 7 s leczy najbardziej rannego pobliskiego sojusznika o 14% maksymalnego HP.',role:'support'},
@@ -1515,13 +1496,13 @@ function skillInfo(def) {
   if (def.nf && custom[def.nf]) return {...custom[def.nf],kind:-2,kind2:-2,power:tierPower,cooldown:Math.max(3.5,8-def.t*.7),role:'fighter'};
   if (def.nf && custom[def.nf]) return {...custom[def.nf],kind:-2,kind2:-2,power:tierPower,cooldown:Math.max(3.5,8-def.t*.7),role:'fighter'};
   if (SUPPORT_SKILLS[def.id]) return {...SUPPORT_SKILLS[def.id], kind:-1, kind2:-1, power:tierPower, cooldown: def.id==='szmernik'?5:def.id==='totem'?6:7};
-  const a = i % SKILL_EFFECTS.length;
-  const b = Math.floor(i / SKILL_EFFECTS.length) % SKILL_EFFECTS.length;
-  const first = SKILL_EFFECTS[a], second = SKILL_EFFECTS[b];
-  const suffix = ['I','II','III','IV','V'][Math.min(4, Math.max(0, def.t-1))];
+  const a = i % SKILL_KINDS;
+  const b = Math.floor(i / SKILL_KINDS) % SKILL_KINDS;
+  // Opis zawsze z rzeczywistej mechaniki jednostki (def.d), bez tekstów generowanych.
+  const own = def.id === 'cien' ? {name:'Skok Cienia', text:def.d + ' Każdy jego atak daje też sojusznikom w promieniu 3 pól premię do ataku na 3 s (bazowo ok. +23%, rośnie z poziomem).'} : {name:def.n, text:def.d};
   return {
-    name: def.n + ' · ' + first[0] + (a===b ? '' : ' / ' + second[0]),
-    text: 'Moc ' + suffix + ': ' + first[1] + (a===b ? '.' : '; dodatkowo ' + second[1] + '.'),
+    name: own.name,
+    text: own.text,
     kind:a, kind2:b, power:tierPower * (0.9 + (i % 5)*0.07), cooldown:Math.max(4.2, 8.2 - def.t*0.65 + (i%3)*0.25), role:'fighter'
   };
 }
@@ -7765,5 +7746,9 @@ db.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;che
 setInterval(async()=>{await push();await sendStats();},20000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push();});
 })();
+</script>
+<script>
+// Odśwież widok po wczytaniu wszystkich mocy, żeby od startu były właściwe nazwy.
+render();
 </script>
 </body></html>
