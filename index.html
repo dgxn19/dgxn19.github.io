@@ -6725,6 +6725,89 @@ P.damage=function(t,raw,src){
 P.check=function(){this.lvTurn(null);return check.apply(this,arguments);};
 P.step=function(){const res=step.apply(this,arguments);this.lvTurn(null);return res;};
 })();
+// ===== Właściwe nazwy, opisy i premie nowych jednostek =====
+[ // id, nazwa mocy, opis, premie za poziom
+['iluzjonista_kresu','Podmianka','Co 8 s (pierwszy raz po 3 s) zamienia wrogiego strzelca o największym zasięgu z wrogiem najbliższym twojej armii; obaj tracą 0,8 s. Nie działa na bossów. Poziom skraca przerwę o 0,5 s (min. 5,5 s).',[]],
+['kartograf','Obrót Mapy','Co 10 s (pierwszy raz po 4 s) obraca o 90° kwadrat 3×3 wokół wrogiego strzelca, razem z sojusznikami, którzy tam stoją. Bossowie stoją w miejscu.',[]],
+['hazardzista','Rzut Kością','Co 5 s rzuca kością: 1 zabiera mu 20% HP, 2–5 wybuch za 200% ataku, 6 eksplozja za 500% w większym promieniu.',['aoe']],
+['dzwonnik','Oczyszczający Dzwon','Co 9 s (pierwszy raz po 4 s) zdejmuje z sojuszników w pobliżu spowolnienie, osłabienie, truciznę i podpalenie.',[]],
+['worgen_lowca','Pojedynek','Po 3 s doskakuje do wrogiego strzelca na 2 s pojedynku: inni nie biorą ich na cel, a Worgen atakuje o 60% szybciej. Zabójstwo leczy 30% HP. Obszarówki nadal ranią. Nie działa na bossów.',[]],
+['nx_drzewczyk','Wzrost','Co 4 s rośnie (maks. 3 razy, +30% HP i +25% ataku), potem stoi i co 6 s unieruchamia wroga na 1 s. Zabity przed pierwszym wzrostem odradza się raz po 3 s.',['ctl']],
+['nx_bandyta','Cios z Ukrycia','Zaczyna ukryty na 2 s. Cios z ukrycia zadaje 3× i kradnie 20% ataku celu. Po zabójstwie tym ciosem znów się ukrywa.',[]],
+['nx_slime','Podział','Po śmierci dzieli się na dwa małe po 25% HP i ataku.',[]],
+['nx_drwal','Rąbanie','Podwójne obrażenia golemom i drzewcom. Co 4. cios zdejmuje 2 pancerza.',[]],
+['nx_farmer','Marchewka','Co 10 s (pierwszy raz po 1,5 s) leczy najbardziej rannego sojusznika o 6% jego HP.',['heal']],
+['nx_gornik','Kilof','Dostaje bonus do obrażeń równy 30% pancerza celu.',[]],
+['nx_sianokosy','Żniwa','Cios rani też wrogów wokół za 60%. Trafienie trzech naraz przyspiesza kolejny atak.',['aoe']],
+['nx_procarz','Rykoszet','Co 3. kamień odbija się do łącznie 5 wrogów i ogłusza ich na 0,5 s.',['ctl','aoe']],
+['nx_warden1','Ślepy Słuch','Wolny. Atakuje tego, kto ostatnio go zranił.',[]],
+['nx_warden_zm','Mutacja','Poniżej 50% HP atakuje o 50% szybciej.',[]],
+['nx_warden_pr','Pradawny Ryk','Co 8 s (pierwszy raz po 3 s) ogłusza w stożku na 1,5 s i zdejmuje tarcze.',['ctl']],
+['nx_warden_szm','Szmaragdowy Promień','Promień przebija linię i pancerz. Z każdym strzałem +15% ataku (maks. 8 razy).',['aoe']],
+['nx_sculk_mag','Plama Sculku','Co 6 s (pierwszy raz po 2 s) zostawia na 3 s plamę, która spowalnia wrogów.',['ctl']],
+['nx_sculk_top','Wracający Topór','Co 3. atak topór przelatuje linię tam i z powrotem.',['aoe']],
+['nx_sculk_ryc','Żniwo Tarcz','Każda śmierć w promieniu 3 pól daje mu tarczę 8% HP.',[]],
+['nx_upiorny','Przebijająca Strzała','Strzała rani też drugi cel za 60% i osłabia go na 3 s.',['aoe','weak']],
+['nx_demon','Piekielna Cena','Co 5 s płaci 5% HP: następny atak wybucha i leczy go za 30% obrażeń wybuchu.',['aoe']],
+['nx_diament','Diamentowa Osłona','Odbija co drugi atak dystansowy i przejmuje 25% obrażeń sojuszników obok.',[]]
+].forEach(([id,name,text,keys])=>{
+  KIT[id]=[name,text];
+  if(UNIT_BY_ID[id]) UNIT_BY_ID[id].d=text;
+  LV_CACHE.set(id,LV_RULES.filter(r=>keys.includes(r[0])));
+});
+// ===== Własne moce nowych jednostek (zamiast losowych) =====
+(function(){
+const TYPES={ // [przerwa s, opis]
+ boom:[7,'wybuch przy celu za 300% ataku (promień 1,8)'],
+ stun:[8,'fala przy celu ogłusza na 1,2 s i zadaje 150% ataku'],
+ heal:[7,'leczy wszystkich sojuszników o 12% ich HP'],
+ shield:[8,'daje wszystkim sojusznikom tarczę 10% ich HP'],
+ chain:[6,'uderza 4 wrogów po 200% ataku'],
+ rage:[5,'zyskuje +12% ataku na stałe (maks. 6 razy)'],
+ exec:[7,'uderza najsłabszego wroga za 450% ataku']
+};
+const OWN={
+ iluzjonista_kresu:['Teatr Luster','stun'],kartograf:['Nowa Mapa Świata','chain'],hazardzista:['Wszystko na Czerwone','boom'],
+ dzwonnik:['Dzwon Zmartwień','shield'],worgen_lowca:['Krwawy Pojedynek','rage'],
+ nx_drzewczyk:['Pradawne Korzenie','heal'],nx_bandyta:['Cios z Cienia','exec'],nx_slime:['Lepka Eksplozja','boom'],
+ nx_drwal:['Wielkie Rąbanie','boom'],nx_farmer:['Obfite Żniwa','heal'],nx_gornik:['Zawał','stun'],nx_sianokosy:['Tornado Kos','chain'],
+ nx_procarz:['Grad Kamieni','chain'],nx_warden1:['Echo Serca','rage'],nx_warden_zm:['Szał Mutanta','rage'],
+ nx_warden_pr:['Pradawny Ryk','stun'],nx_warden_szm:['Szmaragdowy Impuls','exec'],nx_sculk_mag:['Erupcja Sculku','boom'],
+ nx_sculk_top:['Topory Otchłani','chain'],nx_sculk_ryc:['Przysięga Sculku','shield'],nx_upiorny:['Strzała Wyroku','exec'],
+ nx_demon:['Piekielna Nowa','boom'],nx_diament:['Diamentowy Bastion','shield']
+};
+for(const id in OWN){
+  const def=UNIT_BY_ID[id]; if(!def)continue;
+  const [name,type]=OWN[id];
+  lvAspects(def); // premie za poziom liczone z opisu samej mechaniki
+  def.ownType=type;
+  def.d=def.d+' Moc „'+name+'”: co '+TYPES[type][0]+' s '+TYPES[type][1]+'. Siła tej mocy rośnie o 15% za poziom.';
+  KIT[id]=[name,def.d];
+}
+const COL={boom:'#ff8a3d',stun:'#ffe08a',heal:'#5fd35f',shield:'#5ad1ff',chain:'#c79bff',rage:'#ff3b30',exec:'#ff2d75'};
+const step=Battle.prototype.step;
+Battle.prototype.step=function(dt){
+  const res=step.apply(this,arguments);
+  for(const u of this.units){
+    const type=u.def.ownType; if(!type||!u.alive||u.freezeT>0||u.silenceT>0)continue;
+    u.ownCd=(u.ownCd??4)-dt; if(u.ownCd>0)continue;
+    const foes=this.units.filter(a=>a.alive&&a.team!==u.team), mine=this.units.filter(a=>a.alive&&a.team===u.team);
+    if(!foes.length)continue;
+    u.ownCd=TYPES[type][0];
+    const k=1+.15*(u.lv||0), d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), color=COL[type];
+    const fx=(t,a,b,size,icon)=>this.events.push({k:'fx',type:t,x:a.x,y:a.y,tx:(b||a).x,ty:(b||a).y,size,color,icon});
+    const hit=(a,m)=>{this._nx=1;this.damage(a,u.atk*m*k,u,false);this._nx=0;};
+    const near=foes.slice().sort((a,b)=>d(a,u)-d(b,u));
+    if(type==='boom'||type==='stun'){const t=near[0];fx('burst',t,t,3.6,type==='boom'?'💥':'💫');
+      foes.filter(a=>d(a,t)<=1.8).forEach(a=>{hit(a,type==='boom'?3:1.5);if(type==='stun')a.freezeT=Math.max(a.freezeT||0,a.def.boss?.6:1.2);});}
+    else if(type==='chain'){let from=u;near.slice(0,4).forEach(a=>{fx('beam',from,a);hit(a,2);from=a;});}
+    else if(type==='exec'){const t=foes.slice().sort((a,b)=>a.hp-b.hp)[0];fx('beam',u,t);fx('burst',t,t,2,'☠️');hit(t,4.5);}
+    else if(type==='rage'){if((u.rageN=(u.rageN||0)+1)<=6){u.atk*=1+.12*k;fx('ring',u,u,2.4,'🔥');}}
+    else mine.forEach(a=>{if(type==='heal')a.hp=Math.min(a.maxhp,a.hp+a.maxhp*.12*k);else a.shield=Math.min(a.maxhp*.35,(a.shield||0)+a.maxhp*.1*k);fx('ring',a,a,1.4,type==='heal'?'💚':'🛡️');});
+  }
+  return res;
+};
+})();
 if (typeof module !== 'undefined') {
   module.exports = { TUNE, mapForRound, buildMap, mapStats, MAP_DEFS, MAP_POOL, MAP_FLOOR, mapIdForRound, UNITS, BOSSES, UNIT_BY_ID, COSTS, BOSS_ROUNDS, TOTAL_ROUNDS, DIFFICULTIES, UNIT_BALANCE, rollShop, genWave, Battle, boardCap, income, playerPos, sellValue, synergyMap, BENCH_SIZE };
 }
