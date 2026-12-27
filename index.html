@@ -872,6 +872,7 @@ UNITS.push({id:"iluzjonista_kresu",n:"Iluzjonista Kresu",ab:"IK",f:"end",t:3,hp:
 UNITS.push({id:"kartograf",n:"Kartograf",ab:"Kg",f:"sredniowiecze",t:4,hp:130,atk:16,as:1,dps:16,r:4,rng:9,sp:1.5,exact:true,d:"Co 10 s obraca o 90° kwadrat 3×3 wokół wrogiego strzelca razem ze wszystkimi, którzy na nim stoją (bez bossów)."});
 UNITS.push({id:"hazardzista",n:"Hazardzista",ab:"Hz",f:"sredniowiecze",t:2,hp:55,atk:14,as:1,dps:14,r:4,rng:8,sp:1.7,exact:true,d:"Co 5 s rzuca kością: 1 rani jego samego, 2–5 wywołuje wybuch, 6 potężną eksplozję."});
 UNITS.push({id:"dzwonnik",n:"Dzwonnik",ab:"Dz",f:"sredniowiecze",t:2,hp:65,atk:6,as:.8,dps:4.8,r:1,rng:2,sp:1.7,exact:true,d:"Co 9 s bije w dzwon: zdejmuje z pobliskich sojuszników spowolnienie, osłabienie, truciznę i podpalenie."});
+UNITS.push({id:"worgen_lowca",n:"Worgen Łowca",ab:"WŁ",f:"srodziemie",faction:"Śródziemie",t:3,hp:95,atk:18,as:1.4,dps:25.2,r:1,rng:2,sp:2.4,exact:true,d:"Po 3 s doskakuje do wrogiego strzelca i wyzywa go na pojedynek 2 s: inni nie mogą ich obrać za cel, a Worgen atakuje o 60% szybciej. Zabójstwo leczy 30% HP i skraca przerwę do 6 s (inaczej 10 s). Obszarówki nadal ranią. Nie działa na bossów."});
 UNITS.push({id:"przenikacz",n:"Przenikacz",ab:"Pz",f:"end",t:4,hp:110,atk:28,as:1,dps:28,r:4,rng:8,sp:1.8,phase:true,d:"Przenika przez ściany i przeszkody. Zawsze strzela przez nie na odległość 8 pól."});
 // ===== Nowe jednostki: Technologia i goście (exact = statystyki bez automatycznego przycinania ataku) =====
 [
@@ -2683,8 +2684,10 @@ class Battle {
   }
 
   nearest(u) {
+    // pojedynek Worgena: uczestnicy widzą tylko siebie, reszta ich nie obiera za cel
+    if(u.duelUntil>this.t && u.duelFoe.alive) return {t:u.duelFoe,d:Math.hypot(u.duelFoe.x-u.x,u.duelFoe.y-u.y)};
     let best = null, bestScore = 1e9, bestD = 1e9;
-    const foes=this.units.filter(o=>o.alive&&o.team!==u.team);
+    const foes=this.units.filter(o=>o.alive&&o.team!==u.team&&!(o.duelUntil>this.t&&o.duelFoe.alive));
     const allies=this.units.filter(o=>o.alive&&o.team===u.team&&o!==u);
     for (const o of foes) {
       const d=Math.hypot(o.x-u.x,o.y-u.y), hp=o.hp/Math.max(1,o.maxhp);
@@ -2973,7 +2976,7 @@ class Battle {
           } else u.ilCd=1;
         }
       }
-      if ((u.def.id==='kartograf'||u.def.id==='hazardzista'||u.def.id==='dzwonnik') && !(u.silenceT>0) && !(u.stunT>0)) this.newSkill(u,dt);
+      if ((u.def.id==='kartograf'||u.def.id==='hazardzista'||u.def.id==='dzwonnik'||u.def.id==='worgen_lowca') && !(u.silenceT>0) && !(u.stunT>0)) this.newSkill(u,dt);
     }
     for(const [key,until] of this.blocked) if(until<=this.t)this.blocked.delete(key);
     if(this.volcanoes.length)this.volcanoTick(dt);
@@ -6488,11 +6491,24 @@ function playerPos(cell) {
 {const base=skillInfo;skillInfo=function(def){const r=base.apply(this,arguments);return def&&TUNE_TEXT[def.id]?Object.assign({},r,{text:TUNE_TEXT[def.id]}):r;};}
 Battle.prototype.newSkill=function(u,dt){
   const id=u.def.id;
+  if(id==='worgen_lowca' && u.prey){
+    const v=u.prey;
+    if(!v.alive){u.hp=Math.min(u.maxhp,u.hp+u.maxhp*.3);u.prey=null;u.duelUntil=0;u.nwCd=6;}
+    else if(u.duelUntil>this.t){u.cd-=dt*.6;return;}
+    else {u.prey=null;u.nwCd=10;}
+  }
   u.nwCd=(u.nwCd??(id==='hazardzista'?3:4))-dt;
   if(u.nwCd>0)return;
   const live=this.units.filter(a=>a.alive), foes=live.filter(a=>a.team!==u.team), mine=live.filter(a=>a.team===u.team);
   if(!foes.length)return;
-  if(id==='dzwonnik'){
+  if(id==='worgen_lowca'){
+    const v=foes.filter(a=>!a.def.boss&&a.def.r>1&&!(a.duelUntil>this.t)).sort((a,b)=>b.def.rng-a.def.rng)[0];
+    if(!v){u.nwCd=1;return;}
+    const x=v.x, y=Math.max(.4,Math.min(9.6,v.y+(u.y>v.y?.7:-.7)));
+    this.events.push({k:'duel',x:v.x,y:(v.y+y)/2,fx:u.x,fy:u.y});
+    if(!this.isBlocked(x,y)){u.x=x;u.y=y;}
+    u.prey=v;u.duelFoe=v;v.duelFoe=u;u.duelUntil=v.duelUntil=this.t+2;u.nwCd=10;
+  } else if(id==='dzwonnik'){
     const near=mine.filter(a=>Math.hypot(a.x-u.x,a.y-u.y)<=4);
     near.forEach(a=>{a.slowT=0;a.weakenT=0;a.weaken=0;a.poisonDur=0;a.poison=0;a.burnDur=0;});
     this.events.push({k:'bell',x:u.x,y:u.y,to:near.map(a=>({x:a.x,y:a.y}))});
@@ -6521,7 +6537,7 @@ Battle.prototype.newSkill=function(u,dt){
   }
 };
 function newUnitFx(ev){
-  if(ev.k!=='bell'&&ev.k!=='dice'&&ev.k!=='rotate')return false;
+  if(ev.k!=='bell'&&ev.k!=='dice'&&ev.k!=='rotate'&&ev.k!=='duel')return false;
   const layer=$('#units'); if(!layer||G.speed>=4)return true;
   const add=(x,y,size,css,text,frames,ms,delay=0)=>{
     const e=document.createElement('div');
@@ -6529,7 +6545,11 @@ function newUnitFx(ev){
     e.textContent=text; layer.appendChild(e);
     e.animate(frames,{duration:ms/(G.speed||1),delay,easing:'ease-out',fill:'both'}).onfinish=()=>e.remove();
   };
-  if(ev.k==='bell'){
+  if(ev.k==='duel'){
+    add(ev.fx,ev.fy,1,'font-size:5cqw;','🐾',[{opacity:1},{opacity:0,scale:1.8}],500);
+    add(ev.x,ev.y,2.2,'border:.7cqw solid #c0392b;border-radius:50%;box-shadow:0 0 3cqw #000, inset 0 0 3cqw #000;','',[{opacity:0,scale:1.6},{opacity:1,scale:1,offset:.15},{opacity:1,scale:1,offset:.9},{opacity:0}],2000);
+    add(ev.x,ev.y-.9,.8,'font-size:4cqw;','⚔️',[{opacity:1},{opacity:1,offset:.8},{opacity:0}],2000);
+  } else if(ev.k==='bell'){
     add(ev.x,ev.y-.6,1,'font-size:5cqw;','🔔',[{rotate:'-35deg'},{rotate:'30deg'},{rotate:'-20deg'},{rotate:'10deg'},{rotate:'0deg',opacity:0}],900);
     [0,160,320].forEach(d=>add(ev.x,ev.y,8,'border:.5cqw solid #ffe08a;border-radius:50%;','',[{scale:.1,opacity:1},{scale:1,opacity:0}],800,d));
     ev.to.forEach(q=>add(q.x,q.y,.8,'font-size:4cqw;color:#fff3b0;','✦',[{opacity:1,scale:.5},{opacity:0,scale:1.6,translate:'-50% -110%'}],900,250));
