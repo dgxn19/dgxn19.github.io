@@ -6691,9 +6691,11 @@ function lvAspects(def){
   return LV_CACHE.get(def.id);
 }
 function lvText(def,up){
-  const a=lvAspects(def), n=Math.max(0,up||0);
-  const list=a.length?a.map(r=>r[3]+' +'+r[2]+'% (teraz +'+r[2]*n+'%)'):['tarcza co 8 s: 1% maks. HP (teraz '+n+'%)'];
-  return 'Moc z poziomem, za każdy poziom: '+list.join('; ')+'.';
+  const n=Math.max(0,up||0), sk=skillInfo(def), a=lvAspects(def), k=1+.15*n, pc=v=>Math.round(v*k)+'%';
+  const own={boom:'wybuch za '+pc(300)+' ataku',stun:'fala za '+pc(150)+' ataku, ogłuszenie 1,2 s',heal:'leczy drużynę o '+pc(12)+' HP',
+    shield:'tarcze dla drużyny po '+pc(10)+' HP',chain:'4 trafienia po '+pc(200)+' ataku',rage:'+'+pc(12)+' ataku za użycie (maks. 6)',exec:pc(450)+' ataku w najsłabszego'}[def.ownType];
+  const grow=a.length?a.map(r=>r[3]+' +'+r[2]*n+'% (+'+r[2]+'% za poziom)').join(', '):'dodatkowo tarcza '+n+'% maks. HP co 8 s (+1% za poziom)';
+  return '„'+sk.name+'”: '+(def.ownType?def.d+' Teraz (poziom +'+n+'): '+own+'.':sk.text)+' Ulepszenia tej mocy: '+grow+'.';
 }
 (function(){
 const P=Battle.prototype, damage=P.damage, check=P.check, step=P.step;
