@@ -873,6 +873,27 @@ UNITS.push({id:"kartograf",n:"Kartograf",ab:"Kg",f:"sredniowiecze",t:4,hp:130,at
 UNITS.push({id:"hazardzista",n:"Hazardzista",ab:"Hz",f:"sredniowiecze",t:2,hp:55,atk:14,as:1,dps:14,r:4,rng:8,sp:1.7,exact:true,d:"Co 5 s rzuca kością: 1 rani jego samego, 2–5 wywołuje wybuch, 6 potężną eksplozję."});
 UNITS.push({id:"dzwonnik",n:"Dzwonnik",ab:"Dz",f:"sredniowiecze",t:2,hp:65,atk:6,as:.8,dps:4.8,r:1,rng:2,sp:1.7,exact:true,d:"Co 9 s bije w dzwon: zdejmuje z pobliskich sojuszników spowolnienie, osłabienie, truciznę i podpalenie."});
 UNITS.push({id:"worgen_lowca",n:"Worgen Łowca",ab:"WŁ",f:"srodziemie",faction:"Śródziemie",t:3,hp:95,atk:18,as:1.4,dps:25.2,r:1,rng:2,sp:2.4,exact:true,d:"Po 3 s doskakuje do wrogiego strzelca i wyzywa go na pojedynek 2 s: inni nie mogą ich obrać za cel, a Worgen atakuje o 60% szybciej. Zabójstwo leczy 30% HP i skraca przerwę do 6 s (inaczej 10 s). Obszarówki nadal ranią. Nie działa na bossów."});
+// ===== 17 nowych jednostek =====
+[ // id, nazwa, frakcja, tier, hp, atk, as, zasięg(r), rng, opis
+['drzewczyk','Mały Drzewiec','las',1,30,6,1,1,2,'Co 4 s rośnie (maks. 3 razy), potem zapuszcza korzenie i unieruchamia wrogów. Zabity przed pierwszym wzrostem odradza się raz z żołędzia.'],
+['bandyta','Leśny Bandyta','las',3,80,20,1.2,1,2,'Zaczyna niewidoczny. Pierwszy cios z ukrycia zadaje 3× i kradnie 20% ataku. Po zabójstwie znika na 2 s.'],
+['slime','Slime','las',1,35,7,1,1,2,'Po śmierci dzieli się na dwa małe po 25% HP i ataku.'],
+['drwal','Drwal','sredniowiecze',2,60,13,1,1,2,'Podwójne obrażenia golemom i drzewcom. Co 4. cios łupie pancerz.'],
+['farmer','Farmer','sredniowiecze',1,30,5,1,1,2,'Co 10 s leczy marchewką sojusznika o 6% HP.'],
+['gornik','Górnik','sredniowiecze',1,34,8,1,1,2,'Kilof przebija 30% pancerza.'],
+['sianokosy','Sianokosy','sredniowiecze',2,62,11,1,1,2,'Kosi wszystkich wokół. Trzech trafionych przyspiesza kolejny atak.'],
+['procarz','Procarz','sredniowiecze',3,65,17,.9,4,9,'Co 3. kamień odbija się do 5 wrogów i ich ogłusza.'],
+['warden1','Warden','miasto',1,60,12,.5,1,2,'Ślepy i wolny. Atakuje tego, kto ostatnio go zranił.'],
+['warden_zm','Zmutowany Warden','miasto',2,90,14,.8,1,2,'Poniżej 50% HP wyrastają mu ręce: +50% szybkości ataku.'],
+['warden_pr','Pradawny Warden','miasto',3,130,18,.7,1,2,'Co 8 s ryk ogłusza w stożku na 1,5 s i zdejmuje tarcze.'],
+['warden_szm','Szmaragdowy Warden','miasto',4,170,22,.6,4,8,'Promień przebija linię i pancerz, z każdym strzałem +15% (maks. 8 razy).'],
+['sculk_mag','Sculkowy Mag','miasto',2,45,10,.9,4,8,'Co 6 s zostawia na 3 s plamę sculku, która spowalnia.'],
+['sculk_top','Sculkowy Topornik','miasto',2,60,14,.9,4,5,'Co 3. atak to topór, który leci i wraca, raniąc linię dwa razy.'],
+['sculk_ryc','Rycerz Sculku','miasto',2,85,11,1,1,2,'Śmierć w pobliżu daje mu tarczę.'],
+['upiorny','Upiorny Łucznik','nieumarli',2,40,13,1,4,9,'Strzała przebija na drugi cel i go osłabia.'],
+['demon','Demon','nether',4,150,26,.9,1,2,'Co 5 s płaci 5% HP: następny atak wybucha i leczy go.'],
+['diament','Diamentowy Golem','golemy',4,260,18,.7,1,2,'Odbija co drugi pocisk i przejmuje 25% obrażeń sąsiadów.']
+].forEach(([id,n,f,t,hp,atk,as,r,rng,d])=>UNITS.push({id:'nx_'+id,n,ab:n.slice(0,2),f,t,hp,atk,as,dps:atk*as,r,rng,sp:1.8,exact:true,nx:id,d}));
 UNITS.push({id:"przenikacz",n:"Przenikacz",ab:"Pz",f:"end",t:4,hp:110,atk:28,as:1,dps:28,r:4,rng:8,sp:1.8,phase:true,d:"Przenika przez ściany i przeszkody. Zawsze strzela przez nie na odległość 8 pól."});
 // ===== Nowe jednostki: Technologia i goście (exact = statystyki bez automatycznego przycinania ataku) =====
 [
@@ -1526,7 +1547,7 @@ function upgradeTraitText(def, up) {
   const role = tacticalRole(def, tacticalClass(def));
   const labels = {anchor:'+0,35 pancerza i +2,5% HP',frontline:'+0,35 pancerza',peel:'+7% skuteczności leczenia',support:'+7% skuteczności leczenia',swarm:'+1 miejsce na przywołańca',antiBoss:'+0,18 zasięgu',poke:'+0,18 zasięgu',artillery:'+0,18 zasięgu',execution:'+1,8% szansy na krytyk',diver:'+1,8% szansy na krytyk',disruptor:'+5,5% mocy kontroli',zone:'+5,5% mocy umiejętności',flanker:'+2,5% szybkości ruchu',assassin:'+2,5% szybkości ruchu',duelist:'+2,5% maks. HP'};
   const steps = Math.floor(Math.max(0, up || 0) / 2);
-  return 'Specjalizacja roli: ' + (labels[role] || '+5,5% mocy umiejętności') + ' co 2 poziomy. ' + (steps ? 'Odblokowane progi: ' + (steps * 2) + '. poziom.' : 'Pierwszy próg: poziom 2.');
+  return lvText(def, up) + ' Specjalizacja roli: ' + (labels[role] || '+5,5% mocy umiejętności') + ' co 2 poziomy. ' + (steps ? 'Odblokowane progi: ' + (steps * 2) + '. poziom.' : 'Pierwszy próg: poziom 2.');
 }
 
 function makeCombatant(def, team, x, y, scale, syn, cell, up, sourceUid) {
@@ -2687,7 +2708,7 @@ class Battle {
     // pojedynek Worgena: uczestnicy widzą tylko siebie, reszta ich nie obiera za cel
     if(u.duelUntil>this.t && u.duelFoe.alive) return {t:u.duelFoe,d:Math.hypot(u.duelFoe.x-u.x,u.duelFoe.y-u.y)};
     let best = null, bestScore = 1e9, bestD = 1e9;
-    const foes=this.units.filter(o=>o.alive&&o.team!==u.team&&!(o.duelUntil>this.t&&o.duelFoe.alive));
+    const foes=this.units.filter(o=>o.alive&&o.team!==u.team&&!(o.duelUntil>this.t&&o.duelFoe.alive)&&!(o.hideT>this.t));
     const allies=this.units.filter(o=>o.alive&&o.team===u.team&&o!==u);
     for (const o of foes) {
       const d=Math.hypot(o.x-u.x,o.y-u.y), hp=o.hp/Math.max(1,o.maxhp);
@@ -2960,7 +2981,7 @@ class Battle {
     if (this.done) return;
     this.t += dt;
     // umiejętności nowych jednostek liczą czas także w marszu
-    for (const u of this.units) { if (!u.alive) continue;
+    for (const u of this.units) { if (!u.alive) continue; this.lvTurn(u);
       if (u.def.id==='iluzjonista_kresu' && !(u.silenceT>0) && !(u.stunT>0)) {
         u.ilCd=(u.ilCd??3)-dt;
         if(u.ilCd<=0){
@@ -3033,7 +3054,7 @@ class Battle {
         a.hp = Math.min(a.maxhp,a.hp+increase);
       }
     }
-    for (const u of this.units) {
+    for (const u of this.units) { this.lvTurn(u);
       if (!u.alive) continue;
       // Cisza ma własny zegar symulacji: nie może znikać przez opóźnienie renderera ani przyspieszenie sandboxa.
       if (u.silenceUntil > this.t) u.silenceT = Math.max(u.silenceT || 0, u.silenceUntil - this.t);
@@ -5565,7 +5586,7 @@ function drawBattle() {
     animateMotion(u, el, B);
     const bar = el.querySelector('.hp i');
     bar.style.width = Math.max(0, u.hp / u.maxhp * 100) + '%';
-    if (!u.alive && !el.classList.contains('dead')) el.classList.add('dead');
+    el.classList.toggle('dead', !u.alive); // odrodzone jednostki znów są widoczne
   }
 }
 
@@ -6537,6 +6558,22 @@ Battle.prototype.newSkill=function(u,dt){
   }
 };
 function newUnitFx(ev){
+  if(ev.k==='fx'){
+    const L=$('#units'); if(!L||G.speed>=4)return true;
+    const el=(x,y,size,css,text,frames,ms)=>{const e=document.createElement('div');
+      e.style.cssText='position:absolute;pointer-events:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box;translate:-50% -50%;aspect-ratio:1;font-size:4.5cqw;left:'+x*10+'%;top:'+y*10+'%;width:'+size*10+'%;'+css;
+      e.textContent=text||'';L.appendChild(e);e.animate(frames,{duration:ms/(G.speed||1),easing:'ease-out',fill:'both'}).onfinish=()=>e.remove();};
+    const {type,x,y,tx,ty,icon,color='#fff',size=1}=ev, glow='filter:drop-shadow(0 0 1.2cqw '+color+');';
+    const at=(a,b)=>({left:a*10+'%',top:b*10+'%'});
+    if(type==='shot'||type==='boomerang') el(x,y,.8,glow+'color:'+color,icon,type==='shot'?[{...at(x,y),rotate:'0deg'},{...at(tx,ty),rotate:'360deg'}]:[{...at(x,y)},{...at(tx,ty),rotate:'720deg'},{...at(x,y),rotate:'1440deg'}],type==='shot'?350:800);
+    else if(type==='beam'){const d=Math.hypot(tx-x,ty-y),a=Math.atan2(ty-y,tx-x);
+      el((x+tx)/2,(y+ty)/2,d,'aspect-ratio:auto;height:1.6cqw;rotate:'+a+'rad;border-radius:1cqw;background:linear-gradient(transparent,'+color+',#fff,'+color+',transparent);'+glow,'',[{opacity:1,scale:'1 .2'},{opacity:1,scale:'1 1.6',offset:.3},{opacity:0,scale:'1 .1'}],450);}
+    else if(type==='pool') el(x,y,size,'border-radius:50%;background:radial-gradient('+color+'cc,#04222aaa 55%,transparent 72%);','',[{opacity:0,scale:.2},{opacity:1,scale:1,offset:.15},{opacity:.8,scale:1.05,offset:.85},{opacity:0}],3000);
+    else { el(x,y,size,'border:.6cqw solid '+color+';border-radius:50%;'+glow,'',[{scale:.2,opacity:1},{scale:1.25,opacity:0}],600);
+      el(x,y,1,glow,icon,[{scale:.3,rotate:'-40deg'},{scale:1.8,rotate:'10deg',offset:.4},{scale:1,opacity:0,translate:'-50% -120%'}],750);
+      if(type==='burst') for(let i=0;i<7;i++){const a=i*.9;el(x,y,.18,'border-radius:50%;background:'+color+';'+glow,'',[at(x,y),{...at(x+Math.cos(a)*size*.6,y+Math.sin(a)*size*.6),opacity:0}],500);} }
+    return true;
+  }
   if(ev.k!=='bell'&&ev.k!=='dice'&&ev.k!=='rotate'&&ev.k!=='duel')return false;
   const layer=$('#units'); if(!layer||G.speed>=4)return true;
   const add=(x,y,size,css,text,frames,ms,delay=0)=>{
@@ -6561,6 +6598,133 @@ function newUnitFx(ev){
   }
   return true;
 }
+(function(){
+const P=Battle.prototype, step=P.step, damage=P.damage, nearest=P.nearest;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const fx=(B,type,a,b,icon,color,size)=>B.events.push({k:'fx',type,x:a.x,y:a.y,tx:(b||a).x,ty:(b||a).y,icon,color,size});
+const stun=(a,s)=>{a.freezeT=Math.max(a.freezeT||0,s)};
+const foesOf=(B,u)=>B.units.filter(a=>a.alive&&a.team!==u.team);
+const extra=(B,t,v,src)=>{B._nx=1;B.damage(t,v,src,false);B._nx=0;};
+const line=(B,u,t)=>{const dx=t.x-u.x,dy=t.y-u.y,l=Math.hypot(dx,dy)||1;return foesOf(B,u).filter(a=>a!==t&&((a.x-u.x)*dx+(a.y-u.y)*dy)>0&&Math.abs((a.x-u.x)*dy-(a.y-u.y)*dx)/l<.6&&dist(a,u)<l+3)};
+P.nearest=function(u){ if(u.def.nx==='warden1'&&u.last&&u.last.alive) return {t:u.last,d:dist(u,u.last)}; return nearest.apply(this,arguments); };
+P.damage=function(t,raw,src){
+  const args=[...arguments], B=this, k=src&&src.def.nx, own=!B._nx&&src&&src!==t&&src.team!==t.team;
+  if(t.def.nx==='warden1'&&src&&src.team!==t.team) t.last=src;
+  let after=null;
+  if(own&&k){ const n=src.hits=(src.hits||0)+1;
+    if(k==='bandyta'&&src.ambush){raw*=3;src.ambush=false;src.hideT=0;const s=t.atk*.2;t.atk-=s;src.atk+=s;fx(B,'burst',t,t,'🗡️','#b30000',1.4);after=()=>{if(!t.alive){src.hideT=B.t+2;src.ambush=true;fx(B,'burst',src,src,'💨','#777',1.5);}};}
+    if(k==='drwal'){ if(t.def.f==='golemy'||/drzew/i.test(t.def.n)) raw*=2; fx(B,'burst',t,t,'🪓','#c98a3b',1); if(n%4===0){t.armor=Math.max(0,(t.armor||0)-2);fx(B,'ring',t,t,'','#c98a3b',1.6);} }
+    if(k==='warden1') fx(B,'ring',t,t,'👂','#0fb8c9',1.6);
+    if(k==='gornik'){raw+=(t.armor||0)*.3;fx(B,'burst',t,t,'⛏️','#ccc',1);}
+    if(k==='sianokosy') after=()=>{const c=foesOf(B,src).filter(a=>dist(a,src)<=1.6);c.filter(a=>a!==t).forEach(a=>extra(B,a,raw*.6,src));fx(B,'ring',src,src,'🌾','#e5c14b',3.2);if(c.length>=3)src.cd*=.5;};
+    if(k==='procarz'&&n%3===0) after=()=>{let from=t;stun(t,.5);foesOf(B,src).filter(a=>a!==t).sort((a,b)=>dist(a,t)-dist(b,t)).slice(0,4).forEach(a=>{fx(B,'shot',from,a,'🪨');extra(B,a,raw*.7,src);stun(a,.5);from=a;});};
+    if(k==='sculk_top'&&n%3===0) after=()=>{fx(B,'boomerang',src,t,'🪓');line(B,src,t).forEach(a=>{extra(B,a,raw*.6,src);extra(B,a,raw*.6,src);});extra(B,t,raw,src);};
+    if(k==='upiorny') after=()=>{const b=line(B,src,t)[0];fx(B,'shot',src,b||t,'➶','#8fffe0');if(b){extra(B,b,raw*.6,src);b.weakenT=3;b.weaken=Math.max(b.weaken||0,.2);}};
+    if(k==='warden_szm'){raw+=(t.armor||0);after=()=>{const l=line(B,src,t);l.forEach(a=>extra(B,a,raw,src));fx(B,'beam',src,l[l.length-1]||t,'','#2dff9a');if((src.ramp=(src.ramp||0)+1)<=8)src.atk*=1.15;};}
+    if(k==='demon'&&src.charged){src.charged=false;after=()=>{const c=foesOf(B,src).filter(a=>dist(a,t)<=1.6);c.forEach(a=>extra(B,a,src.atk*1.5,src));src.hp=Math.min(src.maxhp,src.hp+src.atk*1.5*c.length*.3);fx(B,'burst',t,t,'🔥','#ff5a1f',3.2);};}
+  }
+  if(!B._nx&&t.alive){
+    if(t.def.nx==='diament'&&src&&src.def.r>1&&src.team!==t.team&&(t.refl=!t.refl)){fx(B,'shot',t,src,'💎');extra(B,src,raw,t);return;}
+    const g=B.units.find(a=>a.alive&&a!==t&&a.team===t.team&&a.def.nx==='diament'&&dist(a,t)<=1.5);
+    if(g&&t.def.nx!=='diament'){extra(B,g,raw*.25,src);raw*=.75;fx(B,'beam',t,g,'','#7fe8ff');}
+  }
+  if(t.shieldNx>0){const s=Math.min(t.shieldNx,raw);t.shieldNx-=s;raw-=s;}
+  args[1]=raw; const res=damage.apply(B,args); if(after)after(); return res;
+};
+function tick(B,u,dt){
+  const k=u.def.nx, foes=foesOf(B,u), every=(s,first)=>{u.tm=(u.tm??first??s)-dt;if(u.tm>0)return false;u.tm=s;return true;};
+  if(k==='bandyta'&&u.hideT===undefined){u.hideT=B.t+2;u.ambush=true;fx(B,'burst',u,u,'💨','#777',1.5);}
+  if(!foes.length||u.freezeT>0||u.silenceT>0)return;
+  const t=()=>foes.slice().sort((a,b)=>dist(a,u)-dist(b,u))[0];
+  if(k==='drzewczyk'){
+    if((u.stage||0)<3){if(every(4)){u.stage=(u.stage||0)+1;u.maxhp*=1.3;u.hp+=u.maxhp*.23;u.atk*=1.25;fx(B,'burst',u,u,'🌱','#5fd35f',1+u.stage*.5);if(u.stage===3){u.def=Object.assign({},u.def,{sp:0});u.tm=1;}}}
+    else if(every(6)){const e=t();stun(e,1);fx(B,'beam',u,e,'','#6b4a2b');fx(B,'burst',e,e,'🌿','#3d8b3d',1.5);}
+  }
+  if(k==='farmer'&&every(10,1.5)){const a=B.units.filter(a=>a.alive&&a.team===u.team).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0];a.hp=Math.min(a.maxhp,a.hp+a.maxhp*.06);fx(B,'shot',u,a,'🥕');}
+  if(k==='sculk_mag'){if(every(6,2)){u.pool={x:t().x,y:t().y,end:B.t+3};fx(B,'pool',u.pool,u.pool,'','#0fb8c9',3);}
+    if(u.pool&&u.pool.end>B.t)foes.filter(a=>dist(a,u.pool)<=1.5).forEach(a=>a.slowT=Math.max(a.slowT||0,.3));}
+  if(k==='warden_zm'&&u.hp<u.maxhp*.5){u.cd-=dt*.5;if(!u.mut){u.mut=1;fx(B,'burst',u,u,'💪','#0fb8c9',2.5);}}
+  if(k==='warden_pr'&&every(8,3)){const e=t(),a0=Math.atan2(e.y-u.y,e.x-u.x);fx(B,'ring',u,u,'📢','#2de0ff',6);
+    foes.filter(a=>dist(a,u)<=3&&Math.cos(Math.atan2(a.y-u.y,a.x-u.x)-a0)>.6).forEach(a=>{stun(a,1.5);a.shield=0;a.shieldNx=0;});}
+  if(k==='demon'&&!u.charged&&every(5,2)){u.hp=Math.max(1,u.hp-u.maxhp*.05);u.charged=true;fx(B,'ring',u,u,'😈','#ff2a00',2);}
+}
+// podział i żołądź muszą zadziałać PRZED sprawdzeniem końca rundy
+const check=P.check;
+P.check=function(){
+  for(const u of this.units.slice()){
+    if(u.alive||u.def.nx!=='slime'||u.child||u.split)continue;
+    u.split=true;
+    [-.4,.4].forEach((o,i)=>{const c=Object.assign({},u,{uid:u.uid+'_'+i,child:true,mourned:false,alive:true,x:Math.max(.4,Math.min(9.6,u.x+o)),hp:u.maxhp*.25,maxhp:u.maxhp*.25,atk:u.atk*.25});this.units.push(c);this.events.push({k:'summon',from:u,to:c});});
+    fx(this,'burst',u,u,'🟢','#6fdc4f',2);
+  }
+  if(this.units.some(u=>!u.alive&&u.def.nx==='drzewczyk'&&!u.stage&&!u.reborn))return;
+  return check.apply(this,arguments);
+};
+P.step=function(dt){
+  const res=step.apply(this,arguments);
+  for(const u of this.units.slice()){
+    const k=u.def.nx;
+    if(u.alive){if(k){this.lvTurn(u);tick(this,u,dt);this.lvTurn(null);}continue;}
+    if(!u.mourned){u.mourned=true;this.units.forEach(a=>{if(a.alive&&a.def.nx==='sculk_ryc'&&dist(a,u)<=3){a.shieldNx=(a.shieldNx||0)+a.maxhp*.08;fx(this,'ring',a,a,'🛡️','#0fb8c9',1.6);}});}
+    if(k==='drzewczyk'&&!u.stage&&!u.reborn){u.acorn=(u.acorn??(fx(this,'burst',u,u,'🌰','#8b5a2b',1),3))-dt;if(u.acorn<=0){u.reborn=true;u.alive=true;u.hp=u.maxhp;u.mourned=false;fx(this,'ring',u,u,'🌱','#5fd35f',2);}}
+  }
+  return res;
+};
+})();
+// ===== Skalowanie umiejętności z poziomem: każda jednostka według tego, co robi =====
+const LV_RULES=[ // klucz, wzorzec w opisie mocy, % na poziom, opis
+ ['ctl',/ogłusz|zamr|unieruch|przytrzym|paraliż|spowal|spowol/,8,'czas ogłuszeń i spowolnień'],
+ ['weak',/osłabi|klątw/,7,'siła i czas osłabienia'],
+ ['dot',/truci|zatru|podpal|płon|ogie|ognist|jad/,10,'obrażenia i czas trucizny oraz podpalenia'],
+ ['heal',/lecz|uzdr|regener|odzysk/,9,'siła leczenia'],
+ ['shield',/tarcz|osłon/,9,'wielkość tarcz'],
+ ['summon',/przywo|przyzyw|wskrzes|dzieli się/,9,'HP i atak przywołańców'],
+ ['buff',/przyspiesz|szybkość ataku|wzmacnia|szybciej/,8,'czas przyspieszeń'],
+ ['aoe',/obszar|wybuch|wokół|fal[aię]|przebija|odbija|salw|wszystk|kosi/,7,'obrażenia dodatkowych trafień']
+];
+const LV_CACHE=new Map();
+function lvAspects(def){
+  if(!LV_CACHE.has(def.id)){
+    const text=((def.d||'')+' '+(def.pw?def.pw.join(' '):'')).toLowerCase();
+    LV_CACHE.set(def.id,LV_RULES.filter(r=>r[1].test(text)).slice(0,3));
+  }
+  return LV_CACHE.get(def.id);
+}
+function lvText(def,up){
+  const a=lvAspects(def), n=Math.max(0,up||0);
+  const list=a.length?a.map(r=>r[3]+' +'+r[2]+'% (teraz +'+r[2]*n+'%)'):['tarcza co 8 s: 1% maks. HP (teraz '+n+'%)'];
+  return 'Moc z poziomem, za każdy poziom: '+list.join('; ')+'.';
+}
+(function(){
+const P=Battle.prototype, damage=P.damage, check=P.check, step=P.step;
+const DUR={ctl:['freezeT','stunT','slowT'],weak:['weakenT','weaken'],dot:['poison','poisonDur','burnDps','burnDur'],buff:['hasteT','aspdT']};
+P.lvTurn=function(actor){
+  const B=this, s=B.lvS; B.lvS=null; B.lvActor=null;
+  if(s){ const {u,snap,has}=s;
+    for(const [a,old] of snap){
+      for(const key in DUR){ if(!has[key])continue; const enemy=a.team!==u.team; if(key!=='buff'&&!enemy)continue;
+        for(const f of DUR[key]){const d=(a[f]||0)-old[f]; if(d>0){a[f]+=d*has[key]; if(f==='weaken')a[f]=Math.min(.45,a[f]);}} }
+      if(a.team!==u.team)continue;
+      if(has.shield&&(a.shield||0)>old.shield) a.shield+=(a.shield-old.shield)*has.shield;
+      if(has.heal&&a.hp>old.hp) a.hp=Math.min(a.maxhp,a.hp+(a.hp-old.hp)*has.heal);
+    }
+    if(has.summon) B.units.slice(s.count).forEach(a=>{if(a.team===u.team){a.maxhp*=1+has.summon;a.hp*=1+has.summon;a.atk*=1+has.summon;}});
+  }
+  if(!actor||!actor.alive||!(actor.lv>0))return;
+  const asp=lvAspects(actor.def), has={}; asp.forEach(r=>has[r[0]]=r[2]*actor.lv/100);
+  B.lvActor=actor; actor.lvHits=0;
+  if(!asp.length){ if(B.t>=(actor.lvNext||0)){actor.lvNext=B.t+8;actor.shield=Math.max(actor.shield||0,actor.maxhp*.01*actor.lv);} return; }
+  const fields=['shield','hp',...Object.values(DUR).flat()];
+  B.lvS={u:actor,has,count:B.units.length,snap:B.units.filter(a=>a.alive).map(a=>[a,Object.fromEntries(fields.map(f=>[f,a[f]||0]))])};
+};
+P.damage=function(t,raw,src){
+  const args=[...arguments];
+  if(src&&src===this.lvActor&&src.team!==t.team&&src.lvHits++>0){const r=lvAspects(src.def).find(r=>r[0]==='aoe'); if(r)args[1]=raw*(1+r[2]*src.lv/100);}
+  return damage.apply(this,args);
+};
+P.check=function(){this.lvTurn(null);return check.apply(this,arguments);};
+P.step=function(){const res=step.apply(this,arguments);this.lvTurn(null);return res;};
+})();
 if (typeof module !== 'undefined') {
   module.exports = { TUNE, mapForRound, buildMap, mapStats, MAP_DEFS, MAP_POOL, MAP_FLOOR, mapIdForRound, UNITS, BOSSES, UNIT_BY_ID, COSTS, BOSS_ROUNDS, TOTAL_ROUNDS, DIFFICULTIES, UNIT_BALANCE, rollShop, genWave, Battle, boardCap, income, playerPos, sellValue, synergyMap, BENCH_SIZE };
 }
