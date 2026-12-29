@@ -1008,7 +1008,7 @@ UNITS.forEach(u=>{const p=POWERS[u.id];if(p){u.nf='pw';u.pw=p;u.d=(u.d||'')+' Mo
 UNITS.push({id:"cien",n:"Cień",ab:"Ci",f:"nieumarli",t:3,hp:75,atk:14,as:1.2,dps:16.8,r:1,rng:2,sp:2.5,nf:"shade",exact:true,d:"Po 1 s bitwy przeskakuje do wrogiego strzelca o największym zasięgu (6+) i przez 2 s nie można go zranić. Zadaje +50% obrażeń celom o zasięgu 6 lub większym."});
 UNITS.push({id:"iluzjonista_kresu",n:"Iluzjonista Kresu",ab:"IK",f:"end",t:3,hp:80,atk:12,as:1,dps:12,r:4,rng:9,sp:1.6,exact:true,d:"Co 8 s zamienia miejscami wrogiego strzelca o największym zasięgu z wrogiem najbliższym twojej armii. Obaj przez 0,8 s nie atakują. Nie działa na bossów. Ulepszenia skracają przerwę (min. 5,5 s)."});
 UNITS.push({id:"kartograf",n:"Kartograf",ab:"Kg",f:"sredniowiecze",t:4,hp:130,atk:16,as:1,dps:16,r:4,rng:9,sp:1.5,exact:true,d:"Co 10 s obraca o 90° kwadrat 3×3 wokół wrogiego strzelca razem ze wszystkimi, którzy na nim stoją (bez bossów)."});
-UNITS.push({id:"hazardzista",n:"Hazardzista",ab:"Hz",f:"sredniowiecze",t:2,hp:55,atk:14,as:1,dps:14,r:4,rng:8,sp:1.7,exact:true,d:"Co 5 s rzuca kością: 1 rani jego samego, 2–5 wywołuje wybuch, 6 potężną eksplozję."});
+UNITS.push({id:"hazardzista",n:"Hazardzista",ab:"Hz",f:"sredniowiecze",t:2,hp:55,atk:14,as:1,dps:14,r:4,rng:8,sp:1.7,exact:true,d:"Co 5 s rzuca kością (pierwszą jedynkę przerzuca): 1 rani jego samego, 2–5 wywołuje wybuch, 6 potężną eksplozję."});
 UNITS.push({id:"dzwonnik",n:"Dzwonnik",ab:"Dz",f:"sredniowiecze",t:2,hp:65,atk:6,as:.8,dps:4.8,r:1,rng:2,sp:1.7,exact:true,d:"Co 9 s bije w dzwon: zdejmuje z pobliskich sojuszników spowolnienie, osłabienie, truciznę i podpalenie."});
 UNITS.push({id:"worgen_lowca",n:"Worgen Łowca",ab:"WŁ",f:"srodziemie",faction:"Śródziemie",t:3,hp:95,atk:18,as:1.4,dps:25.2,r:1,rng:2,sp:2.4,exact:true,d:"Po 3 s doskakuje do wrogiego strzelca i wyzywa go na pojedynek 2 s: inni nie mogą ich obrać za cel, a Worgen atakuje o 60% szybciej. Zabójstwo leczy 30% HP i skraca przerwę do 6 s (inaczej 10 s). Obszarówki nadal ranią. Nie działa na bossów."});
 // ===== 17 nowych jednostek =====
@@ -1017,7 +1017,7 @@ UNITS.push({id:"worgen_lowca",n:"Worgen Łowca",ab:"WŁ",f:"srodziemie",faction:
 ['bandyta','Leśny Bandyta','las',3,80,20,1.2,1,2,'Zaczyna niewidoczny. Pierwszy cios z ukrycia zadaje 3× i kradnie 20% ataku. Po zabójstwie znika na 2 s.'],
 ['slime','Slime','las',1,35,7,1,1,2,'Po śmierci dzieli się na dwa małe po 25% HP i ataku.'],
 ['drwal','Drwal','sredniowiecze',2,60,13,1,1,2,'Podwójne obrażenia golemom i drzewcom. Co 4. cios łupie pancerz.'],
-['farmer','Farmer','sredniowiecze',1,30,5,1,1,2,'Co 10 s leczy marchewką sojusznika o 6% HP.'],
+['farmer','Farmer','sredniowiecze',1,30,5,1,1,2,'Co 8 s leczy marchewką sojusznika o 20% HP.'],
 ['gornik','Górnik','sredniowiecze',1,34,8,1,1,2,'Kilof przebija 30% pancerza.'],
 ['sianokosy','Sianokosy','sredniowiecze',2,62,11,1,1,2,'Kosi wszystkich wokół. Trzech trafionych przyspiesza kolejny atak.'],
 ['procarz','Procarz','sredniowiecze',3,65,17,.9,4,9,'Co 3. kamień odbija się do 5 wrogów i ich ogłusza.'],
@@ -2512,7 +2512,7 @@ class Battle {
     }
   }
   pullTick(dt) {
-    for (const u of this.units) {
+    for (const u of this.units) { this.actor=u;
       if (!u.alive || u.def.boss) continue;
       let best = null, bd = 3.4;
       for (const p of this.pullTiles) { const d = Math.hypot(p.x - u.x, p.y - u.y); if (d < bd && d > .3) { bd = d; best = p; } }
@@ -3104,7 +3104,7 @@ class Battle {
     if (this.done) return;
     this.t += dt;
     // umiejętności nowych jednostek liczą czas także w marszu
-    for (const u of this.units) { if (!u.alive) continue; this.lvTurn(u);
+    for (const u of this.units) { this.actor=u; if (!u.alive) continue; this.lvTurn(u);
       if (u.def.id==='iluzjonista_kresu' && !(u.silenceT>0) && !(u.stunT>0)) {
         u.ilCd=(u.ilCd??3)-dt;
         if(u.ilCd<=0){
@@ -3177,7 +3177,7 @@ class Battle {
         a.hp = Math.min(a.maxhp,a.hp+increase);
       }
     }
-    for (const u of this.units) { this.lvTurn(u);
+    for (const u of this.units) { this.actor=u; this.lvTurn(u);
       if (!u.alive) continue;
       // Cisza ma własny zegar symulacji: nie może znikać przez opóźnienie renderera ani przyspieszenie sandboxa.
       if (u.silenceUntil > this.t) u.silenceT = Math.max(u.silenceT || 0, u.silenceUntil - this.t);
@@ -3562,7 +3562,7 @@ class Battle {
     });
   };
   P.kitTick=function(dt){
-    for(const u of this.units.slice()){
+    for(const u of this.units.slice()){ this.actor=u;
       if(!u.alive||u.hp<=0||mute(this,u)||u.freezeT>0)continue;
       const id=u.def.id, lv=u.lv||0;
       const c=CD[id];
@@ -5735,22 +5735,28 @@ function impactParts(u, B) {
   const enemies = B.units.filter(x => x.team !== u.team && !x.summoned);
   const hp = enemies.length ? enemies.reduce((n, x) => n + x.maxhp, 0) / enemies.length : 40;
   const taken = (u.dmgTaken || 0) + (u.shieldAbsorbed || 0);
+  const team = B.units.filter(x => x.team === u.team && !x.summoned);
+  const teamTaken = team.reduce((n, x) => n + (x.dmgTaken || 0) + (x.shieldAbsorbed || 0), 0) / Math.max(1, team.length);
   return [
     ['Obrażenia', u.dmgDone || 0, u.dmgDone || 0],
-    ['Leczenie', u.healDone || 0, (u.healDone || 0) * 1.25],
+    ['Leczenie', u.healDone || 0, (u.healDone || 0) * 2],
+    ['Tarcze dla sojuszników', u.shieldGiven || 0, u.shieldGiven || 0],
+    ['Wyciszenia i ogłuszenia (s)', u.ctlSec || 0, u.ctlPts || 0],
+    ['Osłabienia i spowolnienia (s)', u.debSec || 0, u.debPts || 0],
     ['Zabójstwa', u.kills || 0, (u.kills || 0) * hp * 0.55],
     ['Asysty', u.assists || 0, (u.assists || 0) * hp * 0.2],
     ['Wsparcie', u.supportScore || 0, u.supportScore || 0],
-    ['Przyjęte na siebie', taken, Math.min(taken, (u.maxhp || 1) * 2) * 0.5],
+    ['Przyjęte na siebie', taken, Math.min(taken, (u.maxhp || 1) * 4) * 1.15],
+    ['Więcej ciosów niż średnia drużyny', Math.max(0, taken - teamTaken), Math.max(0, taken - teamTaken) * 2],
     ['Przetrwanie', u.alive ? u.hp : 0, u.alive ? (u.hp / Math.max(1, u.maxhp)) * Math.min(18, u.maxhp * 0.12) : 0]
   ];
 }
 function unitImpact(u, B) { return impactParts(u, B).reduce((n, p) => n + p[2], 0); }
 function whyText(u, B, r) {
   const lines = impactParts(u, B).filter(p => p[2] >= 0.5).map(p => p[0] + ': ' + Math.round(p[1]) + ' → ' + Math.round(p[2]) + ' pkt');
-  const exp = r.impact / Math.max(0.0001, r.ratio);
-  return lines.concat('Razem: ' + Math.round(r.impact) + ' pkt, oczekiwano ' + Math.round(exp) + ' (' + r.ratio.toFixed(1).replace('.', ',') + '×)',
-    'Ocena zależy od miejsca wśród wszystkich jednostek w tej rundzie').join('|');
+  const need = r.impact / Math.max(0.0001, r.ratio) * RATING_STEPS[3];
+  return lines.concat('Razem: ' + Math.round(r.impact) + ' pkt. Na 5/10 potrzeba ' + Math.round(need) + ' pkt (' + (r.impact / need).toFixed(1).replace('.', ',') + '× tego)',
+    r.crown ? 'Korona: wyjątkowy występ' : 'Ocena ma stałe progi i nie zależy od innych jednostek').join('|');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-why]'); if (!b) return;
@@ -5760,7 +5766,8 @@ document.addEventListener('click', e => {
   d.style.cssText = 'padding:6px 10px;font-size:12px;line-height:1.6;white-space:pre-line;text-align:left';
   d.textContent = b.dataset.why.split('|').join('\n'); row.after(d);
 });
-const RATING_STEPS = [0.35, 0.7, 1.2, 1.8, 2.6, 3.4, 4.9, 6.5, 11.5];
+const RATING_STEPS = [2.29, 3.61, 4.93, 6.58, 8.63, 11.07, 13.64, 17.63, 26.83];
+const RATING_CROWN = 40; // korona: ok. 1 na 500 występów
 
 function unitRating(u, B) {
   
@@ -5771,14 +5778,8 @@ function unitRating(u, B) {
     + Math.max(1, u.maxhp || u.def.hp || 20) * 0.14
   );
   const ratio = impact / expected;
-  // miejsce w rundzie → ocena; udziały: 1–3 ≈ 25%, 4–6 ≈ 51%, 7–8 ≈ 19%, 9 ≈ 4%, 10 ≈ 1%
-  const ratioOf = x => unitImpact(x, B) / Math.max(12, Math.max(0, x.def.dps || 0) * (x.upAtk || 1) * duration * 0.20 + Math.max(1, x.maxhp || x.def.hp || 20) * 0.14);
-  const list = B.units.filter(x => !x.summoned || x === u).map(x => ({x, r: ratioOf(x)})).sort((a, b) => a.r - b.r);
-  const place = list.findIndex(e => e.x === u);
-  if (B.ratingShift === undefined) B.ratingShift = Math.random(); // dzięki temu rzadkie 9 i 10 pojawiają się też w małych bitwach
-  const pct = (place + B.ratingShift) / list.length;
-  const score = 1 + [14, 34, 58, 94, 136, 174, 200, 218, 226].filter(q => pct >= q / 228).length;
-  return {score, name:RATING_NAMES[score-1], color:RATING_COLORS[score-1], ratio, impact};
+  const score = 1 + RATING_STEPS.filter(q => ratio >= q).length;
+  return {score, crown: ratio >= RATING_CROWN, name:RATING_NAMES[score-1], color:RATING_COLORS[score-1], ratio, impact};
 }
 const RATING_COLORS = ['#ff4d4d','#ff6f3c','#ff9233','#ffb52e','#ffd93b','#d4e645','#9fe04f','#4fd67a','#38d3d3','#c78bff'];
 const RATING_NAMES = ['Totalna porażka','Bardzo słaby występ','Słaby występ','Poniżej średniej','Średni występ','Niezły występ','Dobry występ','Bardzo dobry występ','Wspaniały występ','Geniusz taktyczny'];
@@ -5860,7 +5861,7 @@ function statsTableHTML(B, labels) {
         + (u === (B.assistLeader&&B.assistLeader.u) ? '<small class="award stat">Najwięcej asyst</small>' : '');
       return '<div class="st-row' + (u.alive ? '' : ' dead') + '">' +
         '<span class="n" title="' + uName(u.def, u.up) + '">' + uName(u.def, u.up) + (u.up ? ' ★' + u.up : '') + award + '</span>' +
-        '<button type="button" class="rating" style="background:none;border:0;cursor:pointer;text-decoration:underline;color:' + rating.color + '" title="' + rating.name + '. Kliknij, aby zobaczyć wyliczenie." data-why="' + whyText(u, B, rating) + '">' + rating.score + '</button>' +
+        '<button type="button" class="rating" style="background:none;border:0;cursor:pointer;text-decoration:underline;color:' + rating.color + '" title="' + rating.name + '. Kliknij, aby zobaczyć wyliczenie." data-why="' + whyText(u, B, rating) + '">' + rating.score + (rating.crown ? '👑' : '') + '</button>' +
         '<span class="bar"><i style="width:' + Math.round(u.dmgDone / best * 100) + '%"></i></span>' +
         '<span class="v">' + Math.round(u.dmgDone) + '</span><span class="k" title="Zabójstwa / asysty">' + u.kills + ' ☠ · ' + (u.assists||0) + ' A</span></div>';
     }).join('');
@@ -6564,9 +6565,9 @@ function every(B,u,dt){
 }
 const step=P.step,damage=P.damage,reap=P.reap;
 P.step=function(dt=STEP){
-  for(const u of this.units){if(u.stunT>0){u.stunT-=dt;u.cd=Math.max(u.cd,.15);}if(u.firm&&u.firm<this.t)u.firm=0;}
+  for(const u of this.units){ this.actor=u;if(u.stunT>0){u.stunT-=dt;u.cd=Math.max(u.cd,.15);}if(u.firm&&u.firm<this.t)u.firm=0;}
   step.call(this,dt);if(this.done)return;
-  for(const u of this.units.slice()){
+  for(const u of this.units.slice()){ this.actor=u;
     if(u.life&&this.t>=u.life)u.hp=0;
     if(u.core&&live(u)&&this.t>=u.core){u.core=0;u.stunT=u.freezeT=0;u.hp=u.maxhp*.4;fx(this,'rise',u);}
     if(!live(u)||mute(this,u))continue;
@@ -6605,7 +6606,7 @@ P.damage=function(t,raw,src,melee){
 };
 P.reap=function(){
   const bones=[];
-  for(const u of this.units){
+  for(const u of this.units){ this.actor=u;
     if(!u.alive||u.hp>0)continue;
     if(K(u)==='securitron_2_0'&&!u.cored){u.cored=true;u.hp=u.maxhp*.15;u.core=this.t+4;u.stunT=u.freezeT=4;fx(this,'core',u);}
     else if(K(u)==='szkielet'&&!u.boned){u.boned=true;bones.push(u);}
@@ -6667,7 +6668,7 @@ Battle.prototype.newSkill=function(u,dt){
     this.events.push({k:'bell',x:u.x,y:u.y,to:near.map(a=>({x:a.x,y:a.y}))});
     u.nwCd=9;
   } else if(id==='hazardzista'){
-    const roll=1+Math.floor(Math.random()*6), t=this.nearest(u);
+    const d6=()=>1+Math.floor(Math.random()*6); let roll=d6(); if(roll===1)roll=d6(); const t=this.nearest(u);
     const at=roll===1||!t?u:t.t, r=roll===6?2.6:1.6;
     this.events.push({k:'dice',x:u.x,y:u.y,tx:at.x,ty:at.y,roll,r});
     if(roll===1){const d=Math.min(u.hp-1,u.maxhp*.2);u.hp-=d;u.dmgTaken=(u.dmgTaken||0)+d;}
@@ -6772,18 +6773,18 @@ function tick(B,u,dt){
     if((u.stage||0)<3){if(every(4)){u.stage=(u.stage||0)+1;u.maxhp*=1.3;u.hp+=u.maxhp*.23;u.atk*=1.25;fx(B,'burst',u,u,'🌱','#5fd35f',1+u.stage*.5);if(u.stage===3){u.def=Object.assign({},u.def,{sp:0});u.tm=1;}}}
     else if(every(6)){const e=t();stun(e,1);fx(B,'beam',u,e,'','#6b4a2b');fx(B,'burst',e,e,'🌿','#3d8b3d',1.5);}
   }
-  if(k==='farmer'&&every(10,1.5)){const a=B.units.filter(a=>a.alive&&a.team===u.team).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0];a.hp=Math.min(a.maxhp,a.hp+a.maxhp*.06);fx(B,'shot',u,a,'🥕');}
+  if(k==='farmer'&&every(8,1.5)){const a=B.units.filter(a=>a.alive&&a.team===u.team).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0];a.hp=Math.min(a.maxhp,a.hp+a.maxhp*.2);fx(B,'shot',u,a,'🥕');}
   if(k==='sculk_mag'){if(every(6,2)){u.pool={x:t().x,y:t().y,end:B.t+3};fx(B,'pool',u.pool,u.pool,'','#0fb8c9',3);}
     if(u.pool&&u.pool.end>B.t)foes.filter(a=>dist(a,u.pool)<=1.5).forEach(a=>a.slowT=Math.max(a.slowT||0,.3));}
   if(k==='warden_zm'&&u.hp<u.maxhp*.5){u.cd-=dt*.5;if(!u.mut){u.mut=1;fx(B,'burst',u,u,'💪','#0fb8c9',2.5);}}
-  if(k==='warden_pr'&&every(8,3)){const e=t(),a0=Math.atan2(e.y-u.y,e.x-u.x);fx(B,'ring',u,u,'📢','#2de0ff',6);
-    foes.filter(a=>dist(a,u)<=3&&Math.cos(Math.atan2(a.y-u.y,a.x-u.x)-a0)>.6).forEach(a=>{stun(a,1.5);a.shield=0;a.shieldNx=0;});}
+  if(k==='warden_pr'&&every(6,3)){const e=t(),a0=Math.atan2(e.y-u.y,e.x-u.x);fx(B,'ring',u,u,'📢','#2de0ff',6);
+    foes.filter(a=>dist(a,u)<=3&&Math.cos(Math.atan2(a.y-u.y,a.x-u.x)-a0)>.6).forEach(a=>{stun(a,1.5);a.shield=0;a.shieldNx=0;extra(B,a,u.atk*1.5,u);});}
   if(k==='demon'&&!u.charged&&every(5,2)){u.hp=Math.max(1,u.hp-u.maxhp*.05);u.charged=true;fx(B,'ring',u,u,'😈','#ff2a00',2);}
 }
 // podział i żołądź muszą zadziałać PRZED sprawdzeniem końca rundy
 const check=P.check;
 P.check=function(){
-  for(const u of this.units.slice()){
+  for(const u of this.units.slice()){ this.actor=u;
     if(u.alive||u.def.nx!=='slime'||u.child||u.split)continue;
     u.split=true;
     [-.4,.4].forEach((o,i)=>{const c=Object.assign({},u,{uid:u.uid+'_'+i,child:true,mourned:false,alive:true,x:Math.max(.4,Math.min(ARENA-0.4,u.x+o)),hp:u.maxhp*.25,maxhp:u.maxhp*.25,atk:u.atk*.25});this.units.push(c);this.events.push({k:'summon',from:u,to:c});});
@@ -6794,10 +6795,10 @@ P.check=function(){
 };
 P.step=function(dt){
   const res=step.apply(this,arguments);
-  for(const u of this.units.slice()){
+  for(const u of this.units.slice()){ this.actor=u;
     const k=u.def.nx;
     if(u.alive){if(k){this.lvTurn(u);tick(this,u,dt);this.lvTurn(null);}continue;}
-    if(!u.mourned){u.mourned=true;this.units.forEach(a=>{if(a.alive&&a.def.nx==='sculk_ryc'&&dist(a,u)<=3){a.shieldNx=(a.shieldNx||0)+a.maxhp*.08;fx(this,'ring',a,a,'🛡️','#0fb8c9',1.6);}});}
+    if(!u.mourned){u.mourned=true;this.units.forEach(a=>{if(a.alive&&a.def.nx==='sculk_ryc'&&dist(a,u)<=3){this.units.forEach(m=>{if(m.alive&&m.team===a.team&&dist(m,a)<=3){m.shieldNx=(m.shieldNx||0)+m.maxhp*(m===a?.1:.05);fx(this,'ring',m,m,'🛡️','#0fb8c9',1.6);}});}});}
     if(k==='drzewczyk'&&!u.stage&&!u.reborn){u.acorn=(u.acorn??(fx(this,'burst',u,u,'🌰','#8b5a2b',1),3))-dt;if(u.acorn<=0){u.reborn=true;u.alive=true;u.hp=u.maxhp;u.mourned=false;fx(this,'ring',u,u,'🌱','#5fd35f',2);}}
   }
   return res;
@@ -6863,24 +6864,24 @@ P.step=function(){const res=step.apply(this,arguments);this.lvTurn(null);return 
 [ // id, nazwa mocy, opis, premie za poziom
 ['iluzjonista_kresu','Podmianka','Co 8 s (pierwszy raz po 3 s) zamienia wrogiego strzelca o największym zasięgu z wrogiem najbliższym twojej armii; obaj tracą 0,8 s. Nie działa na bossów. Poziom skraca przerwę o 0,5 s (min. 5,5 s).',[]],
 ['kartograf','Obrót Mapy','Co 10 s (pierwszy raz po 4 s) obraca o 90° kwadrat 3×3 wokół wrogiego strzelca, razem z sojusznikami, którzy tam stoją. Bossowie stoją w miejscu.',[]],
-['hazardzista','Rzut Kością','Co 5 s rzuca kością: 1 zabiera mu 20% HP, 2–5 wybuch za 200% ataku, 6 eksplozja za 500% w większym promieniu.',['aoe']],
+['hazardzista','Rzut Kością','Co 5 s rzuca kością (pierwszą jedynkę przerzuca): 1 zabiera mu 20% HP, 2–5 wybuch za 200% ataku, 6 eksplozja za 500% w większym promieniu.',['aoe']],
 ['dzwonnik','Oczyszczający Dzwon','Co 9 s (pierwszy raz po 4 s) zdejmuje z sojuszników w pobliżu spowolnienie, osłabienie, truciznę i podpalenie.',[]],
 ['worgen_lowca','Pojedynek','Po 3 s doskakuje do wrogiego strzelca na 2 s pojedynku: inni nie biorą ich na cel, a Worgen atakuje o 60% szybciej. Zabójstwo leczy 30% HP. Obszarówki nadal ranią. Nie działa na bossów.',[]],
 ['nx_drzewczyk','Wzrost','Co 4 s rośnie (maks. 3 razy, +30% HP i +25% ataku), potem stoi i co 6 s unieruchamia wroga na 1 s. Zabity przed pierwszym wzrostem odradza się raz po 3 s.',['ctl']],
 ['nx_bandyta','Cios z Ukrycia','Zaczyna ukryty na 2 s. Cios z ukrycia zadaje 3× i kradnie 20% ataku celu. Po zabójstwie tym ciosem znów się ukrywa.',[]],
 ['nx_slime','Podział','Po śmierci dzieli się na dwa małe po 25% HP i ataku.',[]],
 ['nx_drwal','Rąbanie','Podwójne obrażenia golemom i drzewcom. Co 4. cios zdejmuje 2 pancerza.',[]],
-['nx_farmer','Marchewka','Co 10 s (pierwszy raz po 1,5 s) leczy najbardziej rannego sojusznika o 6% jego HP.',['heal']],
+['nx_farmer','Marchewka','Co 8 s (pierwszy raz po 1,5 s) leczy najbardziej rannego sojusznika o 20% jego HP.',['heal']],
 ['nx_gornik','Kilof','Dostaje bonus do obrażeń równy 30% pancerza celu.',[]],
 ['nx_sianokosy','Żniwa','Cios rani też wrogów wokół za 60%. Trafienie trzech naraz przyspiesza kolejny atak.',['aoe']],
 ['nx_procarz','Rykoszet','Co 3. kamień odbija się do łącznie 5 wrogów i ogłusza ich na 0,5 s.',['ctl','aoe']],
 ['nx_warden1','Ślepy Słuch','Wolny. Atakuje tego, kto ostatnio go zranił.',[]],
 ['nx_warden_zm','Mutacja','Poniżej 50% HP atakuje o 50% szybciej.',[]],
-['nx_warden_pr','Pradawny Ryk','Co 8 s (pierwszy raz po 3 s) ogłusza w stożku na 1,5 s i zdejmuje tarcze.',['ctl']],
+['nx_warden_pr','Pradawny Ryk','Co 6 s (pierwszy raz po 3 s) w stożku ogłusza na 1,5 s, zdejmuje tarcze i zadaje 150% ataku.',['ctl']],
 ['nx_warden_szm','Szmaragdowy Promień','Promień przebija linię i pancerz. Z każdym strzałem +15% ataku (maks. 8 razy).',['aoe']],
 ['nx_sculk_mag','Plama Sculku','Co 6 s (pierwszy raz po 2 s) zostawia na 3 s plamę, która spowalnia wrogów.',['ctl']],
 ['nx_sculk_top','Wracający Topór','Co 3. atak topór przelatuje linię tam i z powrotem.',['aoe']],
-['nx_sculk_ryc','Żniwo Tarcz','Każda śmierć w promieniu 3 pól daje mu tarczę 8% HP.',[]],
+['nx_sculk_ryc','Żniwo Tarcz','Każda śmierć w promieniu 3 pól daje mu tarczę 10% HP, a sojusznikom obok (3 pola) 5%.',[]],
 ['nx_upiorny','Przebijająca Strzała','Strzała rani też drugi cel za 60% i osłabia go na 3 s.',['aoe','weak']],
 ['nx_demon','Piekielna Cena','Co 5 s płaci 5% HP: następny atak wybucha i leczy go za 30% obrażeń wybuchu.',['aoe']],
 ['nx_diament','Diamentowa Osłona','Odbija co drugi atak dystansowy i przejmuje 25% obrażeń sojuszników obok.',[]]
@@ -6901,13 +6902,13 @@ const TYPES={ // [przerwa s, opis]
  exec:[7,'uderza najsłabszego wroga za 450% ataku']
 };
 const OWN={
- iluzjonista_kresu:['Teatr Luster','stun'],kartograf:['Nowa Mapa Świata','chain'],hazardzista:['Wszystko na Czerwone','boom'],
+ iluzjonista_kresu:['Teatr Luster','stun'],kartograf:['Nowa Mapa Świata','chain'],
  dzwonnik:['Dzwon Zmartwień','shield'],worgen_lowca:['Krwawy Pojedynek','rage'],
  nx_drzewczyk:['Pradawne Korzenie','heal'],nx_bandyta:['Cios z Cienia','exec'],nx_slime:['Lepka Eksplozja','boom'],
- nx_drwal:['Wielkie Rąbanie','boom'],nx_farmer:['Obfite Żniwa','heal'],nx_gornik:['Zawał','stun'],nx_sianokosy:['Tornado Kos','chain'],
+ nx_drwal:['Wielkie Rąbanie','boom'],nx_gornik:['Zawał','stun'],nx_sianokosy:['Tornado Kos','chain'],
  nx_procarz:['Grad Kamieni','chain'],nx_warden1:['Echo Serca','rage'],nx_warden_zm:['Szał Mutanta','rage'],
- nx_warden_pr:['Pradawny Ryk','stun'],nx_warden_szm:['Szmaragdowy Impuls','exec'],nx_sculk_mag:['Erupcja Sculku','boom'],
- nx_sculk_top:['Topory Otchłani','chain'],nx_sculk_ryc:['Przysięga Sculku','shield'],nx_upiorny:['Strzała Wyroku','exec'],
+ nx_warden_szm:['Szmaragdowy Impuls','exec'],nx_sculk_mag:['Erupcja Sculku','boom'],
+ nx_sculk_top:['Topory Otchłani','chain'],nx_upiorny:['Strzała Wyroku','exec'],
  nx_demon:['Piekielna Nowa','boom'],nx_diament:['Diamentowy Bastion','shield']
 };
 for(const id in OWN){
@@ -6922,7 +6923,7 @@ const COL={boom:'#ff8a3d',stun:'#ffe08a',heal:'#5fd35f',shield:'#5ad1ff',chain:'
 const step=Battle.prototype.step;
 Battle.prototype.step=function(dt){
   const res=step.apply(this,arguments);
-  for(const u of this.units){
+  for(const u of this.units){ this.actor=u;
     const type=u.def.ownType; if(!type||!u.alive||u.freezeT>0||u.silenceT>0)continue;
     u.ownCd=(u.ownCd??4)-dt; if(u.ownCd>0)continue;
     const foes=this.units.filter(a=>a.alive&&a.team!==u.team), mine=this.units.filter(a=>a.alive&&a.team===u.team);
@@ -7171,19 +7172,19 @@ function ownAttack(B,u,dt){
 const step=P.step,damage=P.damage,hit=P.newFactionHit,reap=P.reap;
 P.step=function(dt=STEP){
   if(!this.techInit){this.techInit=true;
-    for(const u of this.units.slice()){
+    for(const u of this.units.slice()){ this.actor=u;
       if(u.def.f==='technologia'&&u.factionTier)u.shield=(u.shield||0)+u.maxhp*[0,.08,.16,.25][u.factionTier];
       start(this,u);
     }
   }
   const stefany=this.units.filter(u=>live(u)&&u.def.id==='smok_stefan');
-  for(const u of this.units){
+  for(const u of this.units){ this.actor=u;
     if(u.jamT>this.t)u.cd=Math.max(u.cd,.15);
     const s=stefany.find(s=>s.team!==u.team);
     if(s){const c=by(this.units.filter(a=>live(a)&&a.def.id==='krysztal_stefana'&&a.team!==u.team),a=>D(a,u))[0];if(c){u.tauntBy=c;u.tauntUntil=this.t+.2;}}
   }
   step.call(this,dt);if(this.done)return;
-  for(const u of this.units.slice()){
+  for(const u of this.units.slice()){ this.actor=u;
     const id=u.def.id;
     if(!live(u)||u.freezeT>0||u.stunT>0||u.silenceT>0||u.silenceUntil>this.t)continue;
     if(id==='endertron'||id==='tech_wither')ownAttack(this,u,dt);
@@ -7762,7 +7763,7 @@ P.damage=function(t,raw,src,melee){
 };
 P.step=function(dt=STEP){
   step.call(this,dt);
-  for(const u of this.units.slice()){
+  for(const u of this.units.slice()){ this.actor=u;
     const k=u.def.trait;
     if(!live(u)){
       if(!u.pkDead){u.pkDead=true;
@@ -8034,7 +8035,7 @@ let ticking=false;
 P.damage=function(t,raw,src,melee){ if(!ticking&&src&&src.def.id==='eskalator')raw*=E.basic; return dmg.call(this,t,raw,src,melee); };
 P.step=function(...a){
   const r=step.apply(this,a), dt=a[0]===undefined?STEP:a[0];
-  for(const u of this.units){
+  for(const u of this.units){ this.actor=u;
     if(u.def.id!=='eskalator')continue;
     if(off(this,u)){u.aura=null;continue;}
     const d=o=>Math.hypot(o.x-u.x,o.y-u.y), foes=this.units.filter(o=>o.alive&&o.team!==u.team);
@@ -8137,3 +8138,25 @@ window.SIG_ANIM.pogromca_guardianow=[(p,q)=>harpoon(p,q,'#dfe7ee'),(p,q)=>{
 })();
 </script>
 </body></html>
+
+<script>
+// ===== Liczenie kontroli, osłabień i tarcz dla ocen =====
+(function(){
+const P=Battle.prototype, step=P.step, damage=P.damage;
+const GROUPS={hard:[['stunT','freezeT','levitateT'],1],mute:[['silenceT'],.8],soft:[['slowT'],.3],weak:[['weakenT','markT'],.35]};
+function watch(B,u){
+  if(u.rateWatch)return; u.rateWatch=true;
+  const vals={};
+  const add=(field,fn)=>{vals[field]=u[field]||0;Object.defineProperty(u,field,{enumerable:true,configurable:true,get:()=>vals[field],set:v=>{const old=vals[field];vals[field]=v;const a=B.actor;if(a&&a!==u&&v>old)fn(B.owner(a),v,old);}});};
+  for(const key in GROUPS){const [fields,w]=GROUPS[key];
+    for(const f of fields)add(f,(a,v,old)=>{if(a.team===u.team)return;
+      const rest=Math.max(0,...fields.filter(x=>x!==f).map(x=>vals[x]||0)), sec=Math.min(6,Math.max(0,v-Math.max(old,rest,0)));
+      if(!sec)return; const pts=sec*Math.max(8,u.def.dps||0)*w;
+      if(key==='hard'||key==='mute'){a.ctlSec=(a.ctlSec||0)+sec;a.ctlPts=(a.ctlPts||0)+pts;}else{a.debSec=(a.debSec||0)+sec;a.debPts=(a.debPts||0)+pts;}});
+  }
+  add('shield',(a,v,old)=>{if(a.team===u.team)a.shieldGiven=(a.shieldGiven||0)+(v-old);});
+}
+P.step=function(){for(const u of this.units)watch(this,u);this.actor=null;const r=step.apply(this,arguments);this.actor=null;return r;};
+P.damage=function(t,raw,src){const prev=this.actor;if(src)this.actor=src;try{return damage.apply(this,arguments);}finally{this.actor=prev;}};
+})();
+</script>
