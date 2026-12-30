@@ -4455,11 +4455,13 @@ function chestGrantVariant(def){
 }
 function openChests(){
  if(G.phase!=='prep')return toast('Skrzynie można otwierać podczas przygotowań.');
- if(G.mode==='sandbox'||G.mode==='multiplayer'||G.mode==='unitChess'||G.mode==='duel')return toast('Skrzynie są dostępne w kampanii.');
+ if(isCounter())return toast('W Counterplay nie ma skrzyń.');
+ if(G.mode==='sandbox'||G.mode==='unitChess'||G.mode==='duel')return toast('Skrzynie są dostępne w kampanii i multiplayerze.');
+ const mp=G.mode==='multiplayer'; // w meczu bez gadżetów: trafiają na stałe do konta, a złoto z meczu łatwo nabić
  ensureGearState();
- const cards=CHEST_DEFS.map(c=>'<article class="chest-tile" style="--cc:'+c.color+'"><div class="chest-icon">'+c.icon+'</div><h3>'+c.name+'</h3><p>Sprzęt, wariant jednostki lub gadżet. Lepsza skrzynia daje lepsze szanse.</p><div class="chest-odds">'+chestOddsText(c)+'</div><button type="button" data-chest="'+c.id+'" '+(G.gold<c.price?'disabled':'')+'>Otwórz · '+c.price+' złota</button></article>').join('');
- const panel=openFeaturePanel('🎁 Skrzynie · łupy kampanii',
-  '<p>Skrzynie mogą zawierać wyposażenie do Kuźni, specjalne warianty jednostek albo gadżety bojowe. Gadżety trafiają bezpośrednio do ekwipunku i możesz wybrać maksymalnie 3 do zestawu.</p><p><b>Złoto: <span id="chestGold">'+G.gold+'</span></b></p><div class="chest-grid">'+cards+'</div><div class="chest-stage" id="chestStage"><div class="chest-box">🔒</div><div class="chest-opening-note">Wybierz skrzynię, aby rozpocząć</div></div><div id="chestResult" class="gear-note">Otwórz skrzynię, aby odkryć łup.</div>');
+ const cards=CHEST_DEFS.map(c=>'<article class="chest-tile" style="--cc:'+c.color+'"><div class="chest-icon">'+c.icon+'</div><h3>'+c.name+'</h3><p>'+(mp?'Sprzęt lub wariant jednostki':'Sprzęt, wariant jednostki lub gadżet')+'. Lepsza skrzynia daje lepsze szanse.</p><div class="chest-odds">'+chestOddsText(c)+'</div><button type="button" data-chest="'+c.id+'" '+(G.gold<c.price?'disabled':'')+'>Otwórz · '+c.price+' złota</button></article>').join('');
+ const panel=openFeaturePanel(mp?'🎁 Skrzynie · łupy meczu':'🎁 Skrzynie · łupy kampanii',
+  (mp?'<p>Skrzynie mogą zawierać wyposażenie do Kuźni albo specjalne warianty jednostek. Łupy zostają tylko do końca meczu.</p>':'<p>Skrzynie mogą zawierać wyposażenie do Kuźni, specjalne warianty jednostek albo gadżety bojowe. Gadżety trafiają bezpośrednio do ekwipunku i możesz wybrać maksymalnie 3 do zestawu.</p>')+'<p><b>Złoto: <span id="chestGold">'+G.gold+'</span></b></p><div class="chest-grid">'+cards+'</div><div class="chest-stage" id="chestStage"><div class="chest-box">🔒</div><div class="chest-opening-note">Wybierz skrzynię, aby rozpocząć</div></div><div id="chestResult" class="gear-note">Otwórz skrzynię, aby odkryć łup.</div>');
  panel.querySelectorAll('[data-chest]').forEach(btn=>btn.onclick=()=>{
   const def=CHEST_DEFS.find(x=>x.id===btn.dataset.chest);
   if(!def||G.gold<def.price||G.phase!=='prep')return;
@@ -4470,7 +4472,7 @@ function openChests(){
    if(vr&&chestGrantVariant(vr.def))reward=vr;
   }
   // Gadżet jest jednym z możliwych łupów skrzyni, nigdy osobnym dropem po bitwie.
-  if(!reward&&Math.random()<.32)gadget=chestRollGadget(rarity);
+  if(!reward&&!mp&&Math.random()<.32)gadget=chestRollGadget(rarity);
   if(!reward&&!gadget)item=chestRollItem(rarity);
   if(!reward&&!gadget&&!item)return toast('Nie udało się wygenerować łupu. Spróbuj ponownie.');
   G.gold-=def.price;
