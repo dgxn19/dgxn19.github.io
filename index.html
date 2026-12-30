@@ -978,7 +978,7 @@ const BOSSES = {
 
 };
 
-UNITS.push({id:"katalizator",n:"Katalizator",ab:"Ka",f:"miasto",t:5,hp:320,atk:30,as:1,dps:30,r:4,rng:6,sp:1.4,nf:"catalyst",d:"W miejscach śmierci zostawia plamy sculku. Spowalniają wrogów i co 1,5 s wybijają w nich kolce."},
+UNITS.push({id:"katalizator",n:"Katalizator",ab:"Ka",f:"miasto",t:5,hp:320,atk:30,as:1,dps:30,r:4,rng:6,sp:1.4,nf:"catalyst",d:"Co 4 s zaraża sculkiem pole pod wrogiem, a plamy powstają też w miejscach śmierci. Spowalniają, a kolce biją w nich bez przerwy (ok. 130% ataku na sekundę)."},
 {id:"mnich_skryba",n:"Mnich Skryba",ab:"MS",f:"sredniowiecze",t:4,hp:110,atk:26,as:1,dps:26,r:4,rng:6,sp:1.5,nf:"scribe",d:"Co 6 s powtarza z pamięci: po leczeniu sojusznika leczy dwóch najsłabszych, w innym razie rzuca czar obszarowy."},
 {id:"piglin_lichwiarz",n:"Piglin Lichwiarz",ab:"PL",f:"nether",t:3,hp:95,atk:18,as:1,dps:18,r:4,rng:6,sp:1.6,nf:"usurer",d:"Co 10 s pożycza sojusznikowi +50% ataku na 8 s. Potem odbiera 12% jego maks. życia."},
 {id:"upiorny_grabarz",n:"Upiorny Grabarz",ab:"UG",f:"nieumarli",t:2,hp:60,atk:14,as:1,dps:14,r:4,rng:6,sp:1.6,nf:"gravedigger",d:"Za każde trzy śmierci na planszy wykopuje silnego szkieleta (najwyżej trzech naraz)."},
@@ -1201,6 +1201,20 @@ for(const base of UNITS) for(const vt of VARIANT_TYPES){
   u.hp = +(u.hp * m).toFixed(2); u.atk = +(u.atk * k * m).toFixed(2); if (u.dps) u.dps = +(u.atk * u.as).toFixed(2); u.exact = true;
   if (u.d) u.d = u.d.replace(/zadając bazowo [\d.]+ obrażeń na cios \([\d.]+ DPS/, 'zadając bazowo ' + +u.atk.toFixed(1) + ' obrażeń na cios (' + +(u.atk * u.as).toFixed(1) + ' DPS');
 });
+// Balans 30.12: docelowe statystyki bazowe; warianty zachowują swoje mnożniki.
+(() => {
+  const T = {"totem": {"hp": 45, "atk": 7, "as": 1}, "krzykacz": {"hp": 55, "atk": 7, "as": 1}, "druid": {"hp": 45}, "straznik_otchlani": {"hp": 160}, "wygaszacz": {"hp": 210}, "katalizator": {"hp": 420}, "zarzadca_wioski": {"hp": 300}, "szmernik": {"hp": 75, "atk": 9}, "zagubiona_dusza": {"hp": 50, "atk": 8}, "farlander_medrzec": {"hp": 70, "atk": 13}, "farlander_halbardnik": {"hp": 130, "atk": 12, "as": 1.5}};
+  for (const [id, t] of Object.entries(T)) {
+    const base = UNIT_BY_ID[id], b = { hp: base.hp, atk: base.atk, as: base.as };
+    [...UNITS, ...COSMIC_VARIANTS, ...ALL_VARIANT_DEFS].filter(u => u.id === id).forEach(u => {
+      const vt = VARIANT_TYPES.find(v => v.key === u.variantKey);
+      if (t.hp) u.hp = +(u.hp * t.hp / b.hp).toFixed(2);
+      if (t.atk) { u.atk = +(t.atk * (b.atk ? u.atk / b.atk : vt ? vt.atk : u.cosmic ? 1.34 : 1)).toFixed(2); u.noAttack = false; }
+      if (t.as) u.as = +(t.as * u.as / b.as).toFixed(3);
+      u.dps = +(u.atk * u.as).toFixed(2);
+    });
+  }
+})();
 
 // Koszt jednostki wynika wyłącznie z jej tieru. Stare pola def.cost
 // pozostają w danych dla kompatybilności, ale nie mogą nadpisywać cennika.
@@ -1510,6 +1524,8 @@ function genWave(round, budget = boardCap(round) * (round > LATE.from ? LATE.bud
 const STEP = 0.05;
 const SKILL_KINDS = 18; // liczba efektów trafienia w applySkillEffect
 const UNIT_INDEX = Object.fromEntries(UNITS.map((u, i) => [u.id, i]));
+// wsparcie, które bije się normalnie (podchodzi i atakuje), a nie stoi w miejscu
+const SUPPORT_FIGHTERS = new Set(['farlander_halbardnik','zagubiona_dusza','szmernik']);
 const SUPPORT_SKILLS = {
   druid: {name:'Korzenie i Odnowa',text:'Co 6 s korzenie unieruchamiają na 1,2 s dwóch wrogów, a dwaj najbardziej ranni sojusznicy odzyskują 18% HP.',role:'support'},
   zagubiona_dusza: {name:'Klątwa Duszy',text:'Co 7 s osłabia najbliższych wrogów w promieniu 3 pól: -18% obrażeń i -15% szybkości przez 3 s oraz zadaje im 250% ataku.',role:'support'},
@@ -1914,11 +1930,15 @@ class Battle {
     if(id==='pw'){
       if(m.cd<=0) m.cd=this.power(u,lv,foes,allies)?cd(u.def.pw[1]):.5;
     } else if(id==='catalyst'){
-      fallen.forEach(a=>{const q={x:a.x,y:a.y},near=m.patches[m.patches.length-1];
+      // co 4 s sam zaraża pole pod najbliższym wrogiem (nie czeka już na czyjąś śmierć)
+      m.seedT=(m.seedT===undefined?1:m.seedT)-dt;
+      const seeds=fallen.slice();
+      if(m.seedT<=0&&foes.length){const n=foes.slice().sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y))[0];seeds.push({x:n.x,y:n.y});m.seedT=4/(1+.07*lv);}
+      seeds.forEach(a=>{const q={x:a.x,y:a.y},near=m.patches[m.patches.length-1];
         fx(q,u,'arr','a.t');if(near)fx(near,q,'b~t');fx(q,q,'qrk','q.t3');m.patches.push(q);if(m.patches.length>12)m.patches.shift();});
-      const on=foes.filter(a=>m.patches.some(q=>Math.hypot(a.x-q.x,a.y-q.y)<=1.2));
+      const on=foes.filter(a=>m.patches.some(q=>Math.hypot(a.x-q.x,a.y-q.y)<=1.8));
       on.forEach(a=>a.slowT=Math.max(a.slowT||0,.3));
-      if(m.cd<=0){m.patches.forEach(q=>fx(q,q,'qrk','q.t3'));on.forEach(a=>{fx(a,a,'uik5','got');this.damage(a,u.atk*(1.2+.15*lv),u,false);});m.cd=1.5;}
+      if(m.cd<=0){m.patches.forEach(q=>fx(q,q,'qrk','q.t3'));on.forEach(a=>{fx(a,a,'uik5','got');this.damage(a,u.atk*(2+.25*lv)/5,u,false);});m.cd=.3;} // bez przerw: to samo na sekundę co dawne uderzenie co 1,5 s
     } else if(id==='scribe'&&m.cd<=0&&foes.length){
       if(allies.some(a=>(a.healDone||0)>(a.scribeSeen||0))){
         allies.forEach(a=>a.scribeSeen=a.healDone||0);
@@ -3249,17 +3269,19 @@ class Battle {
       for (const key of ['silenceT','weakenT','markT','buffT','hasteT','guardT','aspdT','tideT','freezeT']) if (u[key]>0) u[key]=Math.max(0,u[key]-dt);
       if (u.def.f === 'morze' && !u.def.boss) this.morzeTick(u, dt);
       if (u.def.boss) { this.bossTick(u,dt); continue; }
-      if (SUPPORT_SKILLS[u.def.id] && SUPPORT_SKILLS[u.def.id].role === 'support') {
+      const supp = SUPPORT_SKILLS[u.def.id] && SUPPORT_SKILLS[u.def.id].role === 'support';
+      if (supp && SUPPORT_FIGHTERS.has(u.def.id) && !u._tileSkillBlocked) this.useSupport(u);
+      if (supp && !SUPPORT_FIGHTERS.has(u.def.id)) {
         if (!u._tileSkillBlocked) this.useSupport(u);
         u.supportAttackCd-=dt;
         if(u.supportAttackCd<=0){
           const foe=this.nearest(u);
           if(foe&&foe.d<=7.5){
-            const hit=u.def.id==='straznik_otchlani' ? 6.5*(u.upAtk||1)*(1+.08*u.lv) : (u.def.id==='wygaszacz'||u.def.id==='druid') ? u.atk : 2.5*(u.upAtk||1);
+            const hit=u.def.id==='straznik_otchlani' ? 6.5*(u.upAtk||1)*(1+.08*u.lv) : u.atk*(u.buffT>0?1+u.buffAtk:1);
             if(u.def.id==='straznik_otchlani') this.events.push({k:'laser',from:u,to:foe.t});
             this.damage(foe.t,hit,u,false);this.events.push({k:'atk',from:u,to:foe.t,ranged:true});
           }
-          u.supportAttackCd=u.def.id==='straznik_otchlani' ? 1.15 : u.def.id==='wygaszacz' ? 1 : u.def.id==='druid' ? 1/u.as : 1.4;
+          u.supportAttackCd=u.def.id==='straznik_otchlani' ? 1.15 : u.def.id==='wygaszacz' ? 1 : 1/(u.as*(u.hasteT>0?1+u.haste:1));
         }
         continue;
       }
@@ -3288,9 +3310,6 @@ class Battle {
           if(ally){this.heal(ally,ally.maxhp*.19*(1 + .22*u.lv),false,u);u.supportScore += 15;ally.buffAtk=.28*(1 + .22*u.lv);ally.buffT=3.5;ally.haste=.16*(1 + .22*u.lv);ally.hasteT=3.5;}
           u.skillCd=5 * (u._tileSkillBoost ? .8 : 1);
         }
-        u.supportAttackCd-=dt;
-        if(u.supportAttackCd<=0){const foe=this.nearest(u);if(foe&&foe.d<=7)this.damage(foe.t,2.5*(u.upAtk||1),u,false);u.supportAttackCd=1.5;}
-        continue;
       }
       if (u.healAmt && !(u.silenceT>0)) {
         u.healT -= dt;
@@ -8148,6 +8167,14 @@ Battle.prototype.step=function(){
   }
   return res;
 };
+// ataki wsparcia i obu Farlanderów
+const none=()=>{};
+A.totem=[(p,q)=>{fly(p,q,'M-.1-.16H.1V.16H-.1ZM-.05-.07h.01M.05-.07h.01M-.05.07H.05','#c98a3b',360,.35,340);wave(q,.4,'#7dffc4',320,300);},none];
+A.krzykacz=[(p,q)=>{[0,80,160].forEach(d=>g(ARC,'#38e8ff',[[p.x,p.y,ang(p,q),.3,1],[q.x,q.y,ang(p,q),1,0]],360,d));wave(q,.45,'#0fb8c9',300,300);},none];
+A.szmernik=[(p,q)=>{for(let i=0;i<4;i++)fly(p,q,C(.07),i%2?'#2de0ff':'#0b6d7d',0,(i-1.5)*.35,330,i*50);wave(q,.35,'#2de0ff',300,380);},none];
+A.zagubiona_dusza=[(p,q)=>{slash(p,q,'#b9a7ff');spray(q,C(.08),'#8f7bd6',6,.5,450);rise(q,'M-.08.1Q-.14-.16 0-.18Q.14-.16.08.1Q0 .02-.08.1','#d9d0ff',2,700);},none];
+A.farlander_halbardnik=[(p,q)=>{swing(q,'M-.02.4V-.3H.02V.4ZM.02-.34Q.32-.3 .26 0Q.14-.14.02-.1ZM0-.46L.06-.3H-.06Z','#c77dff',-120,70);spray(q,DIA,'#8a2be2',4,.45,350);},none];
+A.farlander_medrzec=[(p,q)=>{fly(p,q,STAR,'#e7c6ff',360,.3,320);wave(q,.45,'#c77dff',300,290);},none];
 if(typeof window!=='undefined')window.SIG_ANIM=A;
 })();
 </script>
