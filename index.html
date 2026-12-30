@@ -6200,11 +6200,22 @@ function mpAverageHTML(state,player){
   const units=Object.values(state.unitRatingHistory||{}).sort((a,b)=>a.name.localeCompare(b.name,'pl'));
   return '<section class="army-averages"><h3>Średnie oceny · Gracz '+(player+1)+'</h3><p>Cała armia: '+armyAvg(state.unitRatingHistory)+' · '+state.armyRatingCount+' ocen z '+state.armyBattleCount+' bitew</p><div class="army-average-list">'+units.map(x=>'<div><span>'+x.name+'</span>'+avgHTML(tenTotal(x),x.count)+'<small>'+x.count+' bitew</small></div>').join('')+'</div></section>';
 }
+// Mecz online: zwycięzca rundy dostaje wygraną i mistrzostwo na swoje konto (przy grze na jednym urządzeniu nie, bo można by nabijać samemu).
+function recordMpProfile(state,won,round){
+  PROFILE.battles=(PROFILE.battles||0)+1;
+  if(won){
+    const pts=!isCounter()&&G.mp.variant!=='king'&&BOSS_ROUNDS[round]?3:1;
+    PROFILE.wins=(PROFILE.wins||0)+1;PROFILE.mastery=PROFILE.mastery||{};
+    new Set((state&&state.board||[]).filter(Boolean).map(u=>UNIT_BY_ID[u.id]?.id).filter(Boolean)).forEach(id=>PROFILE.mastery[id]=(PROFILE.mastery[id]||0)+pts);
+  }
+  saveProfile();
+}
 function finishHotseatBattle(B){
   cancelAnimationFrame(G.raf);SFX[B.winner==='player'?'win':'lose']();
   const round=G.mp.round,hp0=B.alive(0).reduce((n,u)=>n+u.hp,0),hp1=B.alive(1).reduce((n,u)=>n+u.hp,0);
   const draw=!!B._onlineDraw||!!B.timeout&&Math.abs(hp0-hp1)<.01,win=draw?-1:(B.winner==='player'?0:1);
   if(draw)G.mp.draws++;else G.mp.wins[win]++;
+  if(G.mp.online)recordMpProfile(G.mp.players[0],win===0,round); // gospodarz; gość liczy po otrzymaniu wyniku
   recordMpRatings(B,0,G.mp.players[0]);recordMpRatings(B,1,G.mp.players[1]);
   if(win>=0)G.mp.players[win].gold+=2;
   const mpMythic=(!isCounter()&&win>=0&&BOSS_ROUNDS[round])?grantMythicToMpState(G.mp.players[win]):null;
@@ -7692,7 +7703,7 @@ function onPacket(p){
  if(p.type==='result'&&G.mp&&G.mp.online&&localPlayer===1){
    if(p.round!==G.mp.round)return;
    onlineSend({type:'resultAck',round:p.round});
-   if(resultReceived!==p.round){resultReceived=p.round;showGuestSummary(p);}
+   if(resultReceived!==p.round){resultReceived=p.round;recordMpProfile(G.mp.players[1],!!p.lose,p.round);showGuestSummary(p);}
    return;
  }
  if(p.type==='resultAck'&&localPlayer===0&&summary&&p.round===summary.round){summary.acked=true;return;}
