@@ -1148,6 +1148,7 @@ UNITS.forEach(u => {
 // Wzmocnienie słabych jednostek (życie i atak), dobrane w symulacjach bitew w obrębie tieru.
 const WEAK_BUFF = {"magmolaz": 1.11, "totem": 1.55, "wielki_yeti": 1.47, "pradawny_guardian": 1.23, "lich": 1.43, "serce_burzy": 1.14, "skulkowy_robak": 1.99, "farlander_medrzec": 3.0, "ork_wojownik": 1.45, "redstonowy_smok": 1.34, "maly_rekin": 1.6, "creeper": 1.47, "lodowy_krysztal": 1.54, "frankenstein": 1.28, "lowca_cieni": 2.35, "nx_farmer": 1.92, "copper_golem": 1.57, "pigman": 1.19, "syrena": 1.52, "murlok_szaman": 1.14, "nieumarly_kaplan": 2.27, "kusznik": 1.09, "szmernik": 2.67, "elfia_gwardia": 1.5, "farlander_halbardnik": 3.0, "ender_golem": 1.09, "piglin_lichwiarz": 1.08, "zarzadca_wioski": 1.78, "zagubiona_dusza": 2.6, "straznik_energii": 1.18, "mnich_skryba": 1.07, "nx_demon": 1.17, "krzykacz": 1.97, "krasnolud_medyk": 1.58, "echomanta": 1.27, "aegis": 1.47, "guardian": 1.5, "wilk_omega": 1.25, "medy_7": 1.67, "nx_sculk_mag": 1.13, "obsydianowy_golem": 1.3, "nx_gornik": 1.27, "zywy_lodowiec": 1.26, "elfi_straznik_krola": 1.09, "wladca_piekiel": 1.31, "architekt_skulku": 1.58, "dualis": 1.26, "krab": 1.5, "pallandarian": 1.31, "dzwonnik": 1.87, "mrozny_pajak": 1.13, "kartograf": 1.34, "bialy_enderman": 1.18, "przepotezny_worgen": 1.14, "worgen_lowca": 1.34, "magmowy_golem": 1.39};
 UNITS.forEach(u => { const m = WEAK_BUFF[u.id]; if (!m) return; u.hp = Math.round(u.hp * m); u.atk = +(u.atk * m).toFixed(2); u.dps = +(u.dps * m).toFixed(2); });
+UNIT_BY_ID.zagubiona_dusza.hp = 50; // w walce ×1,3 = 65 (było 169, za dużo jak na T1)
 for (const [id, txt] of Object.entries({zagubiona_dusza:' Moc dodatkowo rani wrogów (250% ataku).', farlander_halbardnik:' Cios mocy zadaje 300% ataku i daje mu tarczę 20% HP.', szmernik:' Moc dodatkowo rani wrogów (200% ataku).'})) { const u = UNIT_BY_ID[id]; if (u) u.d = (u.d || '') + txt; }
 const COSMIC_VARIANTS = [];
 UNITS.forEach(base => {
@@ -3664,6 +3665,61 @@ const SFX = (() => {
     src.connect(fl); fl.connect(g); g.connect(master);
     src.start(t0, Math.random() * .5); src.stop(t0 + dur + .02);
   }
+  // Brzmienia ataków: T(f, f2, fala, czas, głośność, opóźnienie), N(filtr, f, f2, czas, głośność, opóźnienie)
+  const ATK_SOUND = {
+    bow:    (T, N) => { T(240, 110, 'triangle', .07, .16); N('highpass', 1800, 5000, .12, .08, .03); },                 // cięciwa i świst
+    gun:    (T, N) => { N('lowpass', 5000, 400, .08, .24); T(180, 50, 'square', .06, .1); },                            // strzał
+    cannon: (T, N) => { N('lowpass', 1100, 90, .26, .3); T(95, 34, 'sine', .28, .3); },                                 // armata, bomby
+    magic:  (T) => { T(620, 1240, 'sine', .12, .1); T(930, 1860, 'triangle', .1, .06, .04); },                          // zaklęcie
+    holy:   (T) => { T(784, 784, 'sine', .22, .09); T(1175, 1175, 'sine', .2, .06, .02); },                             // dzwon
+    fire:   (T, N) => { N('bandpass', 500, 2200, .2, .24); T(160, 90, 'sawtooth', .14, .05); },                         // buch płomienia
+    ice:    (T, N) => { T(2400, 1900, 'sine', .07, .08); T(3200, 2600, 'sine', .06, .06, .035); N('highpass', 6000, 9000, .08, .07); }, // kryształki
+    water:  (T, N) => { T(300, 900, 'sine', .07, .14); T(450, 200, 'sine', .08, .1, .06); N('lowpass', 900, 300, .12, .1); }, // plusk
+    nature: (T, N) => { T(150, 80, 'triangle', .1, .2); N('bandpass', 1500, 600, .09, .14, .02); },                     // drewno i liście
+    poison: (T, N) => { N('highpass', 4500, 3000, .16, .09); T(520, 260, 'sine', .07, .07, .06); },                     // syk
+    sculk:  (T) => { T(70, 45, 'sine', .26, .3); T(140, 92, 'sawtooth', .18, .08); T(1100, 300, 'sine', .14, .04, .08); }, // puls sculku
+    ender:  (T) => { T(1400, 180, 'sine', .15, .1); T(190, 1250, 'triangle', .1, .05, .06); },                          // zakrzywienie
+    beast:  (T, N) => { T(190, 75, 'sawtooth', .11, .12); N('bandpass', 1100, 500, .05, .2, .07); },                    // warkot i kłapnięcie
+    blade:  (T, N) => { N('highpass', 2200, 7500, .08, .1); T(2100, 1850, 'triangle', .13, .06, .05); },                // miecz
+    blunt:  (T, N) => { T(130, 55, 'triangle', .12, .24); N('lowpass', 1400, 250, .08, .2); },                          // topór, młot, maczuga
+    spear:  (T, N) => { N('bandpass', 900, 3800, .07, .18); T(420, 210, 'square', .04, .05, .05); },                    // dźgnięcie
+    golem:  (T, N) => { T(85, 40, 'sine', .18, .32); T(310, 290, 'square', .09, .05); N('lowpass', 700, 150, .12, .18); }, // kamień i metal
+    bone:   (T) => { [0, .035, .07].forEach((d, i) => T(820 - i * 130, 600 - i * 100, 'square', .025, .07, d)); },       // grzechot
+    ghost:  (T, N) => { T(520, 330, 'sine', .25, .08); T(535, 318, 'sine', .25, .06); N('bandpass', 800, 1600, .2, .05); }, // jęk
+    slime:  (T) => { T(220, 90, 'sine', .08, .2); T(130, 340, 'sine', .08, .12, .05); },                                // ciapnięcie
+    tech:   (T) => { T(1800, 420, 'square', .07, .06); T(900, 210, 'sawtooth', .09, .05, .02); },                       // blaster
+    bird:   (T) => { T(900, 1400, 'square', .05, .07); T(1300, 800, 'square', .06, .06, .06); },                        // skrzek
+    coin:   (T) => { T(1319, 1319, 'square', .04, .06); T(1760, 1760, 'square', .09, .06, .04); },                      // monety
+    hit:    (T, N) => { N('lowpass', 2400, 500, .07, .16); T(260, 130, 'triangle', .07, .1); },                         // reszta
+  };
+  // kolejność ma znaczenie: pierwsze pasujące wygrywa
+  const ATK_RULES = [
+    ['bone',   /^(szkielet|czaszka|zmutowany_szkielet)$/],
+    ['coin',   /bogacz|lichwiarz|hazardzista/],
+    ['bird',   /chickenman|pingwin|blazen|lodowy_klaun/],
+    ['slime',  /slime|magma_cube|pchly|endermity|skulkowy_robak|pelzacz/],
+    ['gun',    /snajper|fbi_golem|securitron|kapitan|x407|azylum|azylion/],
+    ['tech',   /endertron|tech_wither|dron|mechanik|^mech$|aegis|medy_7|redstonowy|void|galaxyman|loader/],
+    ['cannon', /armata|bomber|creeper|miotacz|kataklizm/],
+    ['bow',    /lucznik|kusznik|mysliwy|grad_strzal|nx_procarz|farlander_strzelec|szkielet_z_bagien|nx_upiorny|nx_bandyta|goblin_lucznik/],
+    ['holy',   /paladyn|mnich|ksiadz|arcykaplan|inkwizytor|wladca_niebios|straznik_korony|dzwonnik/],
+    ['ice',    /lodow|mrozn|arktyczn|boreal|blizzard|balwan|eskimos|yeti|szaman_polnocy/],
+    ['water',  /guardian|syrena|kalamarnica|rekin|topielec|kraken|neptun|poseidon|tidal|tsunami|oceanu|tryton|squidman|morski|vortex|murlok|krab|waz_rzeczny/],
+    ['fire',   /blaze|ghast|inferno|podpalacz|magm|ognist|diabel|piekiel|netheru|feniks|lesny_smok|smok_stefan|netheron|nx_demon/],
+    ['poison', /pajak|skorpion|venom|alchemik|umor/],
+    ['sculk',  /sculk|skulk|warden|szmernik|szeptnik|glos_podziemi|krzykacz|hollowed|mrocznik|architekt|echo|sculkon|dualis|ciennik|stalker|acheron|abyss|othersider/],
+    ['ghost',  /duch|zjawa|upior|widmo|^cien$|nameless|grim|smierc|lich|revenant|grabarz|wither|nekro|necropolis|zagubiona/],
+    ['ender',  /ender|farlander|kresu|endu|shulker|dragonman|aeternus|herobrine|przenikacz|iluzjonista|endemorf|portalu/],
+    ['beast',  /wilk|wolf|worgen|niedzwiedz|lis_|hoglin|pack_shadow|wampir|drakula|wolfrider/],
+    ['golem',  /golem|tytan|gigant|kolos|ogre|troll$|lodowiec|frankenstein|bestia|anihilator|stalowy|zelazny_stra|nx_diament/],
+    ['nature', /drzew|^ent$|druid|totem|nx_farmer/],
+    ['spear',  /wlocznik|pikinier|halab|husarz|rohan|tryton/],
+    ['bone',   /szkielet|czaszka/],
+    ['magic',  /mag|medrzec|szaman|kaplan|manipulator|skryba|katalizator|multiplikator|zarzadca|kartograf|maestro|pallandarian|barako|krol_duchow|straznik_czasu|straznik_energii|wygaszacz|otchlani|serce_burzy/],
+    ['blade',  /rycerz|samuraj|nemezis|lowca|gwardia|krol|krolowa|wiking|zabojca|egzekutor|general|tarczownik|wojownik|fallen|sianokosy/],
+    ['blunt',  /krasnolud|ork|goblin|zombie|chlop|piechur|pigman|drwal|gornik|piglin/],
+  ];
+  const atkKind = id => (ATK_RULES.find(r => r[1].test(id)) || ['hit'])[0];
   const play = (name, gap, fn) => () => { if (!gate(name, gap) || !ensure()) return; fn(); };
   return {
     get muted() { return muted; },
@@ -3676,6 +3732,18 @@ const SFX = (() => {
       const big = d >= ((to && to.maxhp) || 100) * .25 || d >= 40;
       noise({ dur: big ? .16 : .07, vol: big ? .32 : .16, filter: 'lowpass', freq: big ? 1800 : 2600, freq2: 300 });
       tone({ f: big ? rnd(150, 190) : rnd(220, 300), f2: 60, type: 'triangle', dur: big ? .18 : .09, vol: big ? .3 : .16 });
+    },
+    atkKind,
+    attack(u) {
+      const id = (u && u.def && u.def.id) || '';
+      const kind = atkKind(id);
+      if (!gate('atkAll', 35) || !gate('atk_' + kind, 110) || !ensure()) return;
+      // każda jednostka ma lekko inny ton, bossowie brzmią niżej
+      let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 997;
+      const k = (.88 + h / 997 * .24) * (u && u.def && u.def.boss ? .7 : 1);
+      const T = (f, f2, type, dur, v, delay) => tone({ f: f * k, f2: f2 * k, type, dur, vol: v, delay });
+      const N = (filter, freq, freq2, dur, v, delay) => noise({ filter, freq: freq * k, freq2: freq2 * k, dur, vol: v, delay });
+      ATK_SOUND[kind](T, N);
     },
     slash: play('slash', 55, () => noise({ dur: .07, vol: .07, filter: 'highpass', freq: 2500, freq2: 6000 })),
     shot: play('shot', 50, () => tone({ f: rnd(700, 950), f2: 260, type: 'triangle', dur: .09, vol: .07 })),
@@ -4999,8 +5067,8 @@ function battleFx(ev, el) {
       if (!fast) { particleBurst(ev.to, ev.to && ev.to.team ? ['#ff875f','#ffc17a','#fff0d0'] : ['#f3d28a','#fff0c5','#ffffff'], ev.d >= 40 ? 12 : 5, ev.d >= 40); hitSparks(ev.to, ev.d); if (el) { el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); } }
       break;
     case 'atk':
-      if (ev.ranged) { if (!(ev.from && SILENT_SHOT.has(ev.from.def.id))) SFX.shot(); }
-      else { SFX.slash(); if (!fast) lunge(els.get(ev.from), ev.from, ev.to); }
+      if (ev.ranged) { if (!(ev.from && SILENT_SHOT.has(ev.from.def.id))) SFX.attack(ev.from); }
+      else { SFX.attack(ev.from); if (!fast) lunge(els.get(ev.from), ev.from, ev.to); }
       break;
     case 'laser': SFX.laser(); break;
     case 'projectile': SFX.shot(); break;
@@ -7872,6 +7940,8 @@ async function auth(isNew){
 }
 const LEVELS=[10,25,50,100,200];
 const total=()=>Object.values(PROFILE.mastery||{}).reduce((a,b)=>a+b,0);
+// osobno od stats(): bez nowych kolumn w bazie reszta statystyk nadal się zapisuje
+const extra=()=>({diamonds:Object.values(PROFILE.diamonds||{}).reduce((a,b)=>a+b,0),mastery5:Object.values(PROFILE.mastery||{}).filter(p=>p>=LEVELS[4]).length});
 function line(parent,text){const p=document.createElement('div');p.textContent=text;p.style.margin='4px 0';parent.append(p);return p;}
 function mastery(){
   const l=box.querySelector('#accList');l.textContent='';
@@ -7882,17 +7952,21 @@ function mastery(){
 }
 async function top(col){
   const l=box.querySelector('#accList');l.textContent='Ładowanie…';
-  const {data,error}=await db.from('players').select('*').order(col,{ascending:false}).limit(10);
-  l.textContent='';if(error)return line(l,'Błąd: '+error.message);
-  [['best_round','Runda'],['campaigns','Kampanie'],['wins','Wygrane'],['mastery','Mistrzostwo']].forEach(([c,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.disabled=c===col;b.onclick=()=>top(c);l.append(b,' ');});
+  const fresh=col==='diamonds'||col==='mastery5';
+  let q=db.from('players').select('*');if(fresh)q=q.gt(col,0);
+  const {data,error}=await q.order(col,{ascending:false}).limit(10);
+  l.textContent='';
+  [['best_round','Runda'],['campaigns','Kampanie'],['wins','Wygrane'],['mastery','Mistrzostwo'],['diamonds','💎👑 Korony'],['mastery5','5★ Mistrzowie']].forEach(([c,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.disabled=c===col;b.onclick=()=>top(c);l.append(b,' ');});
+  if(error)return line(l,fresh&&/diamonds|mastery5/.test(error.message)?'Ta topka ruszy po dodaniu nowych kolumn w bazie.':'Błąd: '+error.message);
   if(!data.length)line(l,'Ranking jest jeszcze pusty.');
   data.forEach((r,i)=>line(l,(i+1)+'. '+r.nick+(UNIT_BY_ID[r.fav]?' ('+UNIT_BY_ID[r.fav].n+')':'')+' — '+r[col]));
 }
 const stats=()=>({best_round:PROFILE.bestRound||1,campaigns:PROFILE.campaigns||0,wins:PROFILE.wins||0,mastery:total()});
 async function sendStats(){
   if(!user||!linked||!nick)return;
-  const row={user_id:user.id,nick,...stats()},t=JSON.stringify(row);if(t===lastStats)return;
-  const {error}=await db.from('players').upsert(row);if(!error)lastStats=t;
+  const row={user_id:user.id,nick,...stats()},more=extra(),t=JSON.stringify([row,more]);if(t===lastStats)return;
+  const {error}=await db.from('players').upsert(row);if(error)return;
+  await db.from('players').update(more).eq('user_id',user.id);lastStats=t;
 }
 async function saveNick(){
   const v=box.querySelector('#accNick').value.trim();
@@ -7900,7 +7974,7 @@ async function saveNick(){
   if(!linked)return say('Najpierw wybierz, który zapis zachować.');
   const {error}=await db.from('players').upsert({user_id:user.id,nick:v,...stats()});
   if(error)return say(error.code==='23505'?'Ten nick jest zajęty.':'Błąd: '+error.message);
-  nick=v;say('Nick zapisany.');
+  nick=v;say('Nick zapisany.');sendStats();
 }
 async function saveFav(id){
   const {data,error}=await db.from('players').update({fav:id}).eq('user_id',user.id).select('user_id');
